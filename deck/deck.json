@@ -421,7 +421,11 @@
      "Is it measured for somebody who types at once?",
      "It wasn't said."
     ]
-   ]
+   ],
+   "red": {
+    "run": "./ptest.sh 'a first Python' https://kody-w.github.io/brainstem-linux/",
+    "in": ".."
+   }
   },
   {
    "id": "one-site",
@@ -502,6 +506,24 @@
      "It would."
     ]
    ]
+  },
+  {
+   "id": "cursor",
+   "name": "Whose Cursor Is It?",
+   "mark": "🖱️",
+   "part": "page",
+   "who": "now",
+   "size": 1,
+   "harm": 3,
+   "wrong": "When a reply finishes, the chat page takes the cursor. What you were typing elsewhere, a passphrase too, goes on in the chat and can be sent.",
+   "better": "Words land where the person is looking.",
+   "fix": "The chat page may take the cursor only when it already has it.",
+   "test": "Type half a passphrase, let the chat ask for the cursor, type the rest: all of it is in the passphrase box.",
+   "place": "site/shim.js",
+   "red": {
+    "run": "./ptest.sh 'never takes the cursor'",
+    "in": ".."
+   }
   }
  ],
  "mistakes": [
@@ -521,11 +543,12 @@
    "name": "Typing Into Nothing",
    "mark": "⌨️",
    "size": 2,
-   "weight": 3,
+   "weight": 4,
    "drain": 1,
    "what": "A check acts before the thing it checks is there.",
-   "seen": "24 December: two checks passed here and failed on the public page, because the terminal was still downloading.",
-   "effect": "drop"
+   "seen": "25 December, again: the IT page's button could be pressed before the page had read its settings, and nothing happened.",
+   "effect": "drop",
+   "again": 1
   },
   {
    "id": "p-missing-file",

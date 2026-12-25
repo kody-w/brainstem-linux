@@ -86,6 +86,7 @@ Or run it on your own server: `workerd serve relay/local.capnp`. Put its `wss://
 |---|---|
 | `build_disk.py` | Builds the disk from Alpine packages and a clone of the Brainstem. No Docker, no root. |
 | `build_snapshot.mjs` | Starts it once, waits for the Brainstem to answer, saves the running machine. |
+| `build_warm.mjs` | Puts the few hundred small files a first command needs into one download. |
 | `guest/` | Added around the Brainstem: start script, the launcher that drops admin rights, the box each added agent runs in, save/restore helper, and the hook that sends Python's https requests through the browser. |
 | `site/machine.js` | The machine, its web access and its clock. |
 | `site/guard.js` | Holds the real tokens and decides what may leave. |
@@ -97,7 +98,7 @@ git clone https://github.com/kody-w/rapp-installer.git grail
 git clone --depth 1 https://github.com/copy/v86.git v86
 gh release download latest -R copy/v86 -D site -p libv86.js -p libv86.mjs -p v86.wasm
 cp v86/bios/seabios.bin v86/bios/vgabios.bin site/
-python3 build_disk.py && node build_snapshot.mjs && node test.mjs
+python3 build_disk.py && node build_snapshot.mjs && node build_warm.mjs && node test.mjs
 ./publish.sh          # packs the one-file version when a relay is set, and updates the live site
 ```
 

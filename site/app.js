@@ -70,21 +70,33 @@ const give = (blob, name) => { const a = document.createElement('a'); a.href = U
 const saver = new Promise(ok => navigator.locks ? navigator.locks.request('brainstem-tab', { ifAvailable: true }, l => { ok(!!l); return l && new Promise(() => {}); }).catch(() => ok(true)) : ok(true));
 
 let m, ui = {}, saving = null, stopped = false, cleaned = false, shipped = new Set();
-async function download(build) {
-  if (parts.state) return checked(await parts.state(), build);
-  const url = here + 'state.bin.zst?v=' + build.state, cache = await caches.open('brainstem-tab').catch(() => null);
+// The machine, and the small files its first commands need. Both are kept by the browser and checked each time.
+async function download(name, hash, bytes, keep) {
+  const url = here + name + '?v=' + hash, cache = await caches.open('brainstem-tab').catch(() => null);
   const kept = await cache?.match(url);
-  if (kept) { try { const b = await checked(await kept.blob(), build); $('bar').firstChild.style.width = '100%'; return b; } catch (e) { await cache.delete(url); } }
+  if (kept) { try { const b = await checked(await kept.blob(), hash); if (bytes) $('bar').firstChild.style.width = '100%'; return b; } catch (e) { await cache.delete(url); } }
   const r = await fetch(url); if (!r.ok) throw new Error('the machine could not be downloaded');
   let got = 0; const pieces = [], reader = r.body.getReader();
-  for (;;) { const { done, value } = await reader.read(); if (done) break; pieces.push(value); got += value.length; $('bar').firstChild.style.width = Math.min(100, got / build.bytes * 100) + '%'; }
-  const blob = await checked(new Blob(pieces), build);
-  if (cache) { for (const k of await cache.keys()) if (k.url !== url) await cache.delete(k); await cache.put(url, new Response(blob)).catch(() => {}); }
+  for (;;) { const { done, value } = await reader.read(); if (done) break; pieces.push(value); got += value.length; if (bytes) $('bar').firstChild.style.width = Math.min(100, got / bytes * 100) + '%'; }
+  const blob = await checked(new Blob(pieces), hash);
+  if (cache) { for (const k of await cache.keys()) if (!keep.some(h => k.url.endsWith(h))) await cache.delete(k); await cache.put(url, new Response(blob)).catch(() => {}); }
   return blob;
 }
-async function checked(blob, build) {
+async function checked(blob, hash) {
   const sum = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())), b => b.toString(16).padStart(2, '0')).join('');
-  if (sum !== build.state) throw new Error('the machine arrived damaged'); return blob;
+  if (sum !== hash) throw new Error('the machine arrived damaged'); return blob;
+}
+
+async function machineParts(build) {
+  if (parts.state) return checked(await parts.state(), build.state);
+  const keep = [build.state, build.warm.hash], state = await download('state.bin.zst', build.state, build.bytes, keep), open = XMLHttpRequest.prototype.open;
+  let warm = null; download('warm.bin', build.warm.hash, 0, keep).then(b => { warm = b; }, () => {});      // nobody waits for it
+  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+    const at = warm && String(url).startsWith(parts.disk) && build.warm.files[String(url).slice(parts.disk.length)];
+    if (at) { const u = URL.createObjectURL(warm.slice(at[0], at[0] + at[1])); this.addEventListener('loadend', () => URL.revokeObjectURL(u)); url = u; }
+    return open.call(this, method, url, ...rest);          // the emulator asks for disk files by address
+  };
+  return state;
 }
 
 async function start() {
@@ -93,7 +105,7 @@ async function start() {
   if (new URLSearchParams(location.search).has('company')) config = { lockAfterMinutes: 30, ...config, requirePassphrase: true, privateHelp: true };   // a link can only make it stricter
   if ($('b-file')) $('b-file').hidden = !config.relay;        // without a relay that file has no way to sign in
   const mine = saver.then(yes => { if (!yes) stopped = true; });
-  const [state, opened] = await Promise.all([download(build), mine.then(unlock)]);
+  const [state, opened] = await Promise.all([machineParts(build), mine.then(unlock)]);
   vault = new Vault((store.lock ? await store.load('vault') : session.get()) || []);
   [ui, sites, trusted, log] = await Promise.all([['ui', {}], ['sites', []], ['trusted', []], ['log', []]].map(async ([k, none]) => (await store.load(k)) || none));
   if (!stopped && opened?.door === 'recovery') await addLock('Choose a new passphrase. ' + CHOOSE + ' The old one, and the key you just used, will stop working here. Copies you made before still open with them.', '');
@@ -240,11 +252,13 @@ $('b-term').onclick = async () => {
   if (!term) {
     if (!window.Terminal) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = parts.url('xterm.js'); s.onload = ok; s.onerror = no; document.head.append(s); });
     term = new window.Terminal({ fontSize: 13, cursorBlink: true, theme: { background: '#000' } }); term.open(box);
-    term.onData(d => m.vm.serial0_send(d));
-    let bytes = []; m.vm.add_listener('serial0-output-byte', b => { if (!bytes.length) queueMicrotask(() => setTimeout(() => { term.write(new Uint8Array(bytes)); bytes = []; }, 0)); bytes.push(b); });
+    // Linux is told the size first, and loses what is typed meanwhile. So early keys wait for the prompt.
+    let held = '', seen = '', open = false; const ready = () => { if (open) return; open = true; if (held) m.vm.serial0_send(held); };
+    term.onData(d => { if (open) m.vm.serial0_send(d); else held += d; });
+    let bytes = []; m.vm.add_listener('serial0-output-byte', b => { if (!bytes.length) queueMicrotask(() => setTimeout(() => { term.write(new Uint8Array(bytes)); bytes = []; }, 0)); bytes.push(b); if (!open) { seen += String.fromCharCode(b); if (/\x1b\[H\x1b\[J[\s\S]*# (\x1b\[[?0-9;]*[a-zA-Z])*$/.test(seen)) setTimeout(ready, 50); } });
     const cell = box.querySelector('.xterm-char-measure-element')?.getBoundingClientRect(), w = (cell?.width || 250) / 32, h = cell?.height || 16;
     const cols = Math.max(40, Math.floor((box.clientWidth - 30) / w)), rows = Math.max(6, Math.floor((box.clientHeight - 16) / h));
-    term.resize(cols, rows); m.vm.serial0_send(`stty cols ${cols} rows ${rows}; clear\n`);
+    term.resize(cols, rows); m.vm.serial0_send(`stty cols ${cols} rows ${rows}; clear\n`); setTimeout(ready, 8000);
   }
   term.focus();
 };

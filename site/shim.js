@@ -46,6 +46,10 @@
   document.addEventListener('click', e => { const a = e.target.closest?.('a[href]'); if (a && /^https?:/i.test(a.href)) top.postMessage({ tab: 'link', url: a.href }, '*'); }, true);
   let told = 0; for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (Date.now() - told > 3000) { told = Date.now(); top.postMessage({ tab: 'active' }, '*'); } }, true);
 
+  // The page takes the cursor back after each reply. Never from the terminal, or from somebody typing a passphrase.
+  const focus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (...a) { if (document.hasFocus()) return focus.apply(this, a); };
+
   const open = window.open.bind(window);
   window.open = (url, ...rest) => {
     const path = local(url); if (path === null) return open(url, ...rest);
