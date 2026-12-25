@@ -14,8 +14,22 @@ PACKAGES = ["linux-virt", "python3", "python3-pyc", "py3-flask", "py3-flask-cors
             "py3-pycryptodomex", "py3-yaml", "py3-beautifulsoup4", "bash", "curl", "ca-certificates-bundle"]
 SKIP = {"initramfs-generator"}                     # we write our own
 PYZIPPER = "https://github.com/danifus/pyzipper/archive/refs/tags/v0.3.6.tar.gz"
+APP_ROOT = "home/brainstem/.brainstem/src/"
 GRAIL = HERE / "grail"                             # a clone of kody-w/rapp-installer
 MODULES = ["virtio_pci", "9pnet_virtio", "9p", "virtio_net", "af_packet"]
+
+
+LOCK = HERE / "parts.lock.json"
+pins, used, UPDATE = json.loads(LOCK.read_text()) if LOCK.exists() else {}, {}, "--update" in sys.argv
+
+
+def pin(name, data):
+    """Every outside part must be the exact one recorded in parts.lock.json. --update records new ones."""
+    got = data if isinstance(data, str) else hashlib.sha256(data).hexdigest()
+    if not UPDATE and pins.get(name) != got:
+        sys.exit(f"{name} is not the part recorded in parts.lock.json")
+    used[name] = got
+    return data
 
 
 def get(url, name=None):
@@ -24,7 +38,7 @@ def get(url, name=None):
         CACHE.mkdir(exist_ok=True)
         with urllib.request.urlopen(url, timeout=120) as r:
             path.write_bytes(r.read())
-    return path.read_bytes()
+    return pin(path.name, path.read_bytes())
 
 
 def index():
@@ -103,14 +117,31 @@ def main():
 
     # The Brainstem itself, exactly as committed, where its own installer puts it.
     raw = subprocess.run(["git", "-C", GRAIL, "archive", "--format=tar", "HEAD"], check=True, capture_output=True).stdout
-    merge(raw, rename=lambda n: "root/.brainstem/src/" + n)
+    merge(raw, rename=lambda n: APP_ROOT + n)
     commit = subprocess.run(["git", "-C", GRAIL, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
-    put("root/.brainstem/COMMIT", commit + "\n")
+    put("home/brainstem/.brainstem/COMMIT", commit + "\n")
+    # The Brainstem runs as user 1000. Its own code belongs to root; memory, agents and settings belong to the user.
+    for line, name in (("brainstem:x:1000:1000::/home/brainstem:/bin/sh\n", "etc/passwd"), ("brainstem:x:1000:\n", "etc/group")):
+        ti, data = files[name]; data += line.encode(); ti.size = len(data); files[name] = (ti, data)
+    app = APP_ROOT + "rapp_brainstem"
+    for name in ("home/brainstem", app + "/soul.md", *(f"{app}/agents/{a}_agent.py" for a in ("context_memory", "manage_memory", "hacker_news"))):
+        files[name][0].uid = files[name][0].gid = 1000
+    files["home/brainstem"][0].mode = 0o755
+    for name in (app, app + "/agents"):
+        files[name][0].mode = 0o1777                 # sticky: anyone may add files, only the owner may replace one
+    (SITE / "page.html").write_bytes(files[app + "/index.html"][1])
 
     put(f"{site}/sitecustomize.py", (HERE / "guest/sitecustomize.py").read_bytes())
+    put("usr/lib/run_brainstem.py", (HERE / "guest/run_brainstem.py").read_bytes())
     put("usr/lib/tab_helper.py", (HERE / "guest/tab_helper.py").read_bytes())
     put("sbin/start-tab", (HERE / "guest/start-tab").read_bytes(), 0o755)
     put("etc/hostname", "brainstem\n"); put("etc/resolv.conf", "nameserver 192.168.86.1\n")
+
+    pin("Brainstem commit", commit)
+    if subprocess.run(["git", "-C", GRAIL, "status", "--porcelain"], capture_output=True, text=True).stdout:
+        sys.exit("the Brainstem clone has local edits; it must be exactly as committed")
+    for n in ("libv86.js", "libv86.mjs", "v86.wasm", "seabios.bin", "vgabios.bin", "xterm.js", "xterm.css"):
+        pin("site/" + n, (SITE / n).read_bytes())
 
     # Kernel + a tiny initramfs that mounts the 9p disk.
     kver = next(m[1] for n in files if (m := re.match(r"(?:usr/)?lib/modules/([^/]+)/modules\.dep$", n)))
@@ -167,6 +198,9 @@ def main():
     subprocess.run([sys.executable, tools / "copy-to-sha256.py", BUILD / "rootfs.tar", SITE / "disk"], check=True, stderr=subprocess.DEVNULL)
     subprocess.run(["node", "-e", """const fs=require('fs'),z=require('zlib'),d=process.argv[1]+'/';
 for(const f of fs.readdirSync(d)){const b=fs.readFileSync(d+f);if(!b.length)continue;fs.writeFileSync(d+f+'.zst',z.zstdCompressSync(b,{params:{[z.constants.ZSTD_c_compressionLevel]:19},pledgedSrcSize:b.length}));fs.unlinkSync(d+f);}""", SITE / "disk"], check=True)
+
+    if UPDATE:
+        LOCK.write_text(json.dumps(dict(sorted(used.items())), indent=1) + "\n")
 
 
 if __name__ == "__main__":

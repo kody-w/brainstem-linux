@@ -33,6 +33,7 @@ button:hover{border-color:var(--line)}button.main{background:var(--blue);color:#
 button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:min(440px,92vw);padding:20px}
 dialog::backdrop{background:#000a}dialog p{margin:0 0 16px}dialog div{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+dialog input,dialog textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:0 0 10px}dialog textarea{font-size:13px;resize:vertical}#help{width:min(640px,92vw);max-width:none}dialog b{display:block;color:var(--red);font-weight:400;min-height:1.5em}
 @media(max-width:560px){#note{flex-basis:100%}footer{justify-content:space-between}button{padding:4px 6px}}
 [hidden]{display:none!important}
 </style>
@@ -46,6 +47,8 @@ dialog::backdrop{background:#000a}dialog p{margin:0 0 16px}dialog div{display:fl
 <footer hidden>
   <span id="note" role="status">Ready</span>
   <button id="b-term" aria-expanded="false">Terminal</button>
+  <button id="b-lock">Add a lock</button>
+  <button id="b-unlock" hidden>Take lock off</button>
   <button id="b-keep">Keep a copy</button>
   <button id="b-load">Load a copy</button>
   <button id="b-over">Start over</button>
@@ -53,6 +56,8 @@ dialog::backdrop{background:#000a}dialog p{margin:0 0 16px}dialog div{display:fl
   <input id="file" type="file" accept=".brainstem" hidden>
 </footer>
 <dialog id="ask"><p></p><div></div></dialog>
+<dialog id="secret"><form><p></p><input type="password" aria-label="Passphrase" placeholder="Passphrase"><input type="password" aria-label="Passphrase again" placeholder="Again" autocomplete="new-password"><b role="alert"></b><div><button type="button">Cancel</button><button class="main">Continue</button></div></form></dialog>
+<dialog id="help"><p>This opens a <strong>public</strong> GitHub page with the text below filled in. Read it and take out anything private first.</p><input aria-label="Title"><textarea aria-label="Report" rows="12" spellcheck="false"></textarea><div><button>Cancel</button><button class="main">Open on GitHub</button></div></dialog>
 <script src="libv86.js"></script>
 <script type="module" src="app.js"></script>
 </body>

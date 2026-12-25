@@ -1,35 +1,8 @@
 // A real Linux machine running a real Brainstem, inside this page. Used by the page, the builder and the tests.
-const AUTH = 'https://rapp-auth.kwildfeuer.workers.dev';      // the older sign-in helper, used only when no relay is set (see relay/)
 const enc = new TextEncoder(), dec = new TextDecoder();
-const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
-
-// Every web request made inside the machine comes out here.
-export async function outside(url, opts = {}) {
-  const u = new URL(url), headers = new Headers(opts.headers);
-  if (/^(localhost|.*\.localhost|.*\.external|0\.0\.0\.0|127\..*|10\..*|192\.168\..*|169\.254\..*|172\.(1[6-9]|2\d|3[01])\..*|\[.*\]|.*\.local)$/i.test(u.hostname))
-    return new Response('The machine in this tab cannot reach your computer or your local network.', { status: 403 });
-  if (u.hostname === 'github.com' && u.pathname.startsWith('/login/')) {
-    const form = Object.fromEntries(new URLSearchParams(dec.decode(opts.body || new Uint8Array())));
-    if (form.grant_type === 'refresh_token') return json({ error: 'unsupported_grant_type' });
-    const device = u.pathname === '/login/device/code';
-    const r = await fetch(AUTH + (device ? '/api/auth/device' : '/api/auth/device/poll'), {
-      method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'omit',
-      body: JSON.stringify(device ? {} : { device_code: form.device_code }) });
-    const data = await r.json().catch(() => ({}));
-    if (device) return json(data, r.status);
-    return json(data.access_token || data.error ? data : { error: r.status === 429 ? 'slow_down' : 'authorization_pending' });
-  }
-  if (u.hostname === 'api.github.com') for (const h of [...headers.keys()]) if (/^editor-/i.test(h)) headers.delete(h);
-  headers.delete('connection'); headers.delete('user-agent'); headers.delete('accept-encoding');
-  try {
-    return await fetch(url, { method: opts.method, headers, body: opts.body, credentials: 'omit' });
-  } catch (e) {
-    return new Response(`${u.hostname} does not accept requests from a browser tab, or the network is down.`, { status: 502 });
-  }
-}
 
 export class Machine {
-  constructor(V86, config, { fetch = outside, relay = '' } = {}) {
+  constructor(V86, config, { fetch, relay = '' } = {}) {
     this.relay = relay;
     this.vm = new V86({
       memory_size: 256 * 1024 * 1024, vga_memory_size: 2 * 1024 * 1024,
@@ -100,12 +73,19 @@ export class Machine {
     if (!r.ok) throw new Error('the machine did not wake up');
   }
 
-  async restore(bytes) {
-    const r = await this.helper('/restore', { method: 'POST', body: bytes });
+  // Put saved files back. A save from before the vault may hold a real sign-in: it goes to the vault, a stand-in goes in.
+  async restore(bytes, vault) {
+    const standin = { access: 'ghu_tab_' + crypto.randomUUID(), refresh: 'ghr_tab_' + crypto.randomUUID() };
+    const r = await this.helper('/restore', { method: 'POST', body: bytes, headers: { 'x-standin': JSON.stringify({ ...standin, known: vault ? [...vault.items.keys()] : [] }) } });
     if (!r.ok) throw new Error('your saved files could not be put back');
     const got = await r.json();
+    if (got.real?.access_token && vault) {
+      vault.items.set(standin.access, { real: got.real.access_token, kind: 'github' });
+      if (got.real.refresh_token) vault.items.set(standin.refresh, { real: got.real.refresh_token, kind: 'refresh' });
+      vault.changed();
+    }
     if (got.model) await this.request('/models/set', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: got.model }) });
-    this.mark = got.mark;
+    this.mark = got.real ? '' : got.mark; delete got.real;      // a real token was in there: save again without it
     return got;
   }
 
@@ -116,6 +96,22 @@ export class Machine {
     const bytes = new Uint8Array(await r.arrayBuffer());
     return { bytes, done: () => { this.mark = r.headers.get('x-mark'); } };
   }
+}
+
+// Signing in happens in a second machine that never holds an agent, a memory or a save, and is thrown away afterwards.
+// It makes the encrypted connection to GitHub itself; the relay carries ciphertext.
+export function sealedSignIn(make) {
+  let room = null, idle;
+  const close = () => { room?.then(m => m.vm.destroy()).catch(() => {}); room = null; };
+  return async (path, form) => {
+    clearTimeout(idle); idle = setTimeout(close, 60000);
+    room ??= (async () => { const m = await make(); await m.ready; await m.wake(); return m; })();
+    try {
+      const r = await (await room).helper('/github', { method: 'POST', body: JSON.stringify({ path, form: new URLSearchParams(form).toString() }) });
+      const data = await r.json().catch(() => ({})); if (data.access_token) close();
+      return { status: r.status, data };
+    } catch (e) { close(); return { status: 502, data: { error: 'the sign-in relay could not be reached' } }; }
+  };
 }
 
 // Carry a connection the machine has already encrypted. Only github.com, and the relay goes nowhere else either.

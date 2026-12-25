@@ -33,6 +33,13 @@
     });
   };
 
+  // "Get help" submits a form to this computer's own port. Hand it to the tab instead, which shows the text first.
+  const submit = HTMLFormElement.prototype.submit;
+  HTMLFormElement.prototype.submit = function () {
+    const path = local(this.getAttribute('action') || ''); if (path === null) return submit.call(this);
+    top.postMessage({ tab: 'help', path, body: new URLSearchParams(new FormData(this)).toString() }, '*');
+  };
+
   const open = window.open.bind(window);
   window.open = (url, ...rest) => {
     const path = local(url); if (path === null) return open(url, ...rest);

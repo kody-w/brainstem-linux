@@ -1,17 +1,18 @@
 """The tab's side door into the machine. Runs next to the Brainstem and never touches its code.
 
 :7071 on the network card  ->  the Brainstem on loopback, so to the Brainstem the tab is a local browser
-:7000 on the network card  ->  wake (clock + fresh randomness), save and restore of everything under /root
-Only the browser tab is on the other end of the network card.
+:7000 on the network card  ->  wake (clock + fresh randomness), save and restore of the Brainstem's own files
+Both answer the browser tab only: a program inside the machine that tries them is refused.
 """
-import fcntl, hashlib, io, json, os, socket, struct, tarfile, threading, time
+import fcntl, hashlib, http.client, io, json, os, posixpath, socket, struct, tarfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-CARD = "192.168.86.100"
-HOME = "/root"
-MODEL_FILE = "/root/.brainstem/src/rapp_brainstem/.brainstem_model"
-SKIP = {"__pycache__", ".cache", ".ash_history"}
-baseline = {}
+CARD, TAB = "192.168.86.100", "192.168.86.1"
+HOME, OLD_HOME = "/home/brainstem", "root/"
+APP = HOME + "/.brainstem/src/rapp_brainstem"
+USER = 1000
+SKIP = {"__pycache__", ".cache", ".ash_history", ".bash_history", ".copilot_session", ".copilot_pending"}
+baseline, core = {}, set()                      # core: the Brainstem's own files, never saved over or restored over
 
 
 def pump(src, dst):
@@ -34,14 +35,17 @@ def join(client):
             return
         with server:
             server.settimeout(None)
-            t = threading.Thread(target=pump, args=(client, server), daemon=True); t.start()
+            threading.Thread(target=pump, args=(client, server), daemon=True).start()
             pump(server, client)
 
 
 def relay():
     door = socket.create_server((CARD, 7071), backlog=32)
     while True:
-        threading.Thread(target=join, args=(door.accept()[0],), daemon=True).start()
+        client, address = door.accept()
+        if address[0] != TAB:
+            client.close(); continue
+        threading.Thread(target=join, args=(client,), daemon=True).start()
 
 
 def scan():
@@ -50,7 +54,7 @@ def scan():
         dirs[:] = [d for d in dirs if d not in SKIP]
         for name in files:
             path = os.path.join(folder, name)
-            if name in SKIP or os.path.islink(path):
+            if name in SKIP or path in core or os.path.islink(path):
                 continue
             try:
                 st = os.stat(path)
@@ -68,6 +72,48 @@ def changes():
     return changed, gone, mark
 
 
+def place(name):
+    """Where a saved file goes, or None when it may not go there."""
+    if name.startswith(OLD_HOME):
+        name = HOME[1:] + "/" + name[len(OLD_HOME):]
+    path = posixpath.normpath("/" + name)
+    return path if path.startswith(HOME + "/") and path not in core and not SKIP & set(path.split("/")) else None
+
+
+def restore(raw, standin):
+    put, real = 0, None
+    with tarfile.open(fileobj=io.BytesIO(raw)) as t:
+        gone = json.loads(t.extractfile("gone.json").read())
+        for m in t:
+            path = place(m.name)
+            if not m.isfile() or not path:
+                continue
+            data = t.extractfile(m).read()
+            if path == APP + "/.copilot_token":            # an older save may hold the real sign-in: hand it to the tab
+                try: saved = json.loads(data)
+                except ValueError: continue
+                if "_tab_" in str(saved.get("access_token")) and saved["access_token"] not in standin["known"]:
+                    continue                                   # its sign-in is gone, so start signed out
+                if "_tab_" not in str(saved.get("access_token")):
+                    real = {k: saved.get(k) for k in ("access_token", "refresh_token")}
+                    saved.update(access_token=standin["access"], refresh_token=standin["refresh"] if saved.get("refresh_token") else None)
+                    data = json.dumps(saved).encode()
+            folder = os.path.dirname(path); made = []
+            while not os.path.isdir(folder):
+                made.append(folder); folder = os.path.dirname(folder)
+            for d in reversed(made):
+                os.mkdir(d, 0o700); os.chown(d, USER, USER)
+            with open(path, "wb") as f:
+                f.write(data)
+            os.chown(path, USER, USER); os.chmod(path, 0o600 | (m.mode & 0o144))
+            os.utime(path, ns=(int(float(m.pax_headers.get("mtime", m.mtime)) * 1e9),) * 2); put += 1
+        for p in gone:
+            path = place(str(p).lstrip("/"))
+            if path and os.path.isfile(path):
+                os.remove(path)
+    return put, real
+
+
 class Door(BaseHTTPRequestHandler):
     def log_message(self, *args): pass
 
@@ -80,8 +126,18 @@ class Door(BaseHTTPRequestHandler):
     def body(self):
         return self.rfile.read(int(self.headers.get("Content-Length") or 0))
 
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        if self.client_address[0] != TAB:
+            self.reply(403, b"only the browser tab may use this"); return False
+        return True
+
     def do_POST(self):
         if self.path == "/baseline":
+            core.clear()
+            for folder, _, files in os.walk(HOME):
+                core.update(os.path.join(folder, n) for n in files if os.lstat(os.path.join(folder, n)).st_uid == 0)
             baseline.clear(); baseline.update(scan()); return self.reply(200, str(len(baseline)).encode())
         if self.path == "/wake":
             m = json.loads(self.body())
@@ -94,19 +150,17 @@ class Door(BaseHTTPRequestHandler):
                 fcntl.ioctl(f, 0x5207)                                                             # RNDRESEEDCRNG
             return self.reply(200)
         if self.path == "/restore":
-            with tarfile.open(fileobj=io.BytesIO(self.body())) as t:
-                gone = json.loads(t.extractfile("gone.json").read())
-                files = [m for m in t.getmembers() if m.isfile() and m.name.startswith("root/")]
-                t.extractall("/", members=files, filter="tar")
-            for m in files:
-                os.utime("/" + m.name, ns=(int(float(m.pax_headers.get("mtime", m.mtime)) * 1e9),) * 2)
-            for p in gone:
-                if p.startswith(HOME + "/") and os.path.isfile(p):
-                    os.remove(p)
+            put, real = restore(self.body(), json.loads(self.headers["X-Standin"]))
             model = None
-            try: model = json.load(open(MODEL_FILE)).get("model")
+            try: model = json.load(open(APP + "/.brainstem_model")).get("model")
             except (OSError, ValueError): pass
-            return self.reply(200, json.dumps({"files": len(files), "model": model, "mark": changes()[2]}).encode())
+            return self.reply(200, json.dumps({"files": put, "model": model, "mark": changes()[2], "real": real}).encode())
+        if self.path == "/github" and os.path.exists("/run/sealed"):          # only in the separate sign-in machine
+            m = json.loads(self.body())
+            c = http.client.HTTPSConnection("github.com", timeout=20)
+            c.request("POST", m["path"], m["form"], {"Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded"})
+            r = c.getresponse()
+            return self.reply(r.status, r.read(), Content_Type="application/json")
         self.reply(404)
 
     def do_GET(self):
@@ -126,5 +180,6 @@ class Door(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    os.umask(0o077)
     threading.Thread(target=relay, daemon=True).start()
     ThreadingHTTPServer((CARD, 7000), Door).serve_forever()
