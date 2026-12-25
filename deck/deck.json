@@ -425,6 +425,11 @@
    "red": {
     "run": "./ptest.sh 'a first Python' https://kody-w.github.io/brainstem-linux/",
     "in": ".."
+   },
+   "done": {
+    "proof": "In a new browser on the public page, typed at once: a few seconds, where it was over 20",
+    "ran": "./ptest.sh 'a first Python' https://kody-w.github.io/brainstem-linux/",
+    "on": "2026-12-25"
    }
   },
   {
@@ -523,6 +528,11 @@
    "red": {
     "run": "./ptest.sh 'never takes the cursor'",
     "in": ".."
+   },
+   "done": {
+    "proof": "The whole passphrase stayed in its box and nothing reached the chat. Before, the second half went to the chat page",
+    "ran": "./ptest.sh 'never takes the cursor'",
+    "on": "2026-12-25"
    }
   }
  ],
@@ -536,19 +546,20 @@
    "drain": 1,
    "what": "Half of a change gets built, and the other half stays old.",
    "seen": "24 December: the snapshot was rebuilt but not the disk under it, so a closed tab still looked signed in.",
-   "effect": "focus"
+   "effect": "focus",
+   "resting": true
   },
   {
    "id": "p-nothing",
    "name": "Typing Into Nothing",
    "mark": "⌨️",
    "size": 2,
-   "weight": 4,
+   "weight": 5,
    "drain": 1,
    "what": "A check acts before the thing it checks is there.",
-   "seen": "25 December, again: the IT page's button could be pressed before the page had read its settings, and nothing happened.",
+   "seen": "25 December, a third time: the check for the borrowed cursor typed before the passphrase box was open, and seemed to prove the fault it was meant to find.",
    "effect": "drop",
-   "again": 1
+   "again": 2
   },
   {
    "id": "p-missing-file",
@@ -571,7 +582,8 @@
    "drain": 1,
    "what": "A small name covers a bigger one, and the page never starts.",
    "seen": "24 December: found on a second reading, before it ran.",
-   "effect": "ask"
+   "effect": "ask",
+   "resting": true
   },
   {
    "id": "p-promise",
@@ -582,7 +594,8 @@
    "drain": 1,
    "what": "Saying more than it does.",
    "seen": "24 December: the page said everything was saved. Without a lock, the sign-in wasn't.",
-   "effect": "ask3"
+   "effect": "ask3",
+   "resting": true
   },
   {
    "id": "p-wrong-door",

@@ -212,7 +212,7 @@
   "kind": "move",
   "cost": 8,
   "power": 14,
-  "copies": 1,
+  "copies": 2,
   "what": "The whole page, played through in a browser. Nothing goes out without it.",
   "run": "clicks",
   "strong": [],
@@ -238,7 +238,7 @@
   "kind": "move",
   "cost": 9,
   "power": 15,
-  "copies": 1,
+  "copies": 2,
   "what": "The same clicks on the public page, as a stranger would get it.",
   "run": "out",
   "strong": [],
@@ -390,34 +390,6 @@
   "run": "",
   "strong": [],
   "trust": 2,
-  "base": true
- },
- {
-  "id": "s-receipts",
-  "name": "Work Receipts",
-  "mark": "🧾",
-  "kind": "basic",
-  "cost": 7,
-  "power": 9,
-  "copies": 1,
-  "what": "Proof of what was really done.",
-  "run": "",
-  "strong": [],
-  "trust": 3,
-  "base": true
- },
- {
-  "id": "s-lock",
-  "name": "Prototype Lock",
-  "mark": "🔐",
-  "kind": "basic",
-  "cost": 9,
-  "power": 12,
-  "copies": 1,
-  "what": "Lock what was accepted, so it cannot slide.",
-  "run": "",
-  "strong": [],
-  "trust": 4,
   "base": true
  }
 ]

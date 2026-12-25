@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 rm -f site/brainstem.html
 if grep -q '"relay": "wss://' site/config.json; then node build_onefile.mjs; fi
-rm -rf build/pages && mkdir -p build/pages && cp -R site/. build/pages/ && rm -f build/pages/libv86.mjs && mkdir build/pages/deck && cp deck/index.html deck/show.json deck/match.json deck/kit/match.html build/pages/deck/ && touch build/pages/.nojekyll
+rm -rf build/pages && mkdir -p build/pages && cp -R site/. build/pages/ && rm -f build/pages/libv86.mjs && mkdir build/pages/deck && cp deck/index.html deck/show.json deck/match.json deck/kit/match.html build/pages/deck/ && { [ ! -f build/deck.card.html ] || cp build/deck.card.html build/pages/deck/brainstem-in-a-tab.card.html; } && touch build/pages/.nojekyll
 cd build/pages && git init -q -b gh-pages && git add -A
 git commit -qm "Site for $(git -C ../.. rev-parse --short HEAD)
 

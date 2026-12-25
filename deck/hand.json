@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "days": 17,
  "base": 12,
  "step": 3,
@@ -219,7 +219,7 @@
    "kind": "move",
    "cost": 8,
    "power": 14,
-   "copies": 1,
+   "copies": 2,
    "what": "The whole page, played through in a browser. Nothing goes out without it.",
    "run": "clicks",
    "strong": [],
@@ -245,7 +245,7 @@
    "kind": "move",
    "cost": 9,
    "power": 15,
-   "copies": 1,
+   "copies": 2,
    "what": "The same clicks on the public page, as a stranger would get it.",
    "run": "out",
    "strong": [],
@@ -406,7 +406,7 @@
    "kind": "basic",
    "cost": 7,
    "power": 9,
-   "copies": 1,
+   "copies": 0,
    "what": "Proof of what was really done.",
    "run": "",
    "strong": [],
@@ -420,7 +420,7 @@
    "kind": "basic",
    "cost": 9,
    "power": 12,
-   "copies": 1,
+   "copies": 0,
    "what": "Lock what was accepted, so it cannot slide.",
    "run": "",
    "strong": [],
@@ -428,5 +428,33 @@
    "base": true
   }
  ],
- "changes": []
+ "changes": [
+  {
+   "after": 1,
+   "version": 2,
+   "on": "2026-12-25",
+   "why": [
+    "“Typing Into Nothing” happened again, so it is heavier now.",
+    "“The Missing File” happened again, so it is heavier now.",
+    "Ghost gets “The Kept Copy”: it happened in this game.",
+    "Ghost gets “Every List Has an At”: it happened in this game.",
+    "Ghost gets “Somebody Else's Door”: it happened in this game.",
+    "“The Old Disk” hasn't come back, so Ghost puts it away.",
+    "“The Same Name Twice” hasn't come back, so Ghost puts it away.",
+    "“Everything Saves Itself” hasn't come back, so Ghost puts it away.",
+    "One more “Every Click”: it caught something 2 times. One less “Work Receipts”, which didn't.",
+    "One more “It Is Out”: it caught something 2 times. One less “Prototype Lock”, which didn't.",
+    "“A Box for Every Agent” is closed and leaves the table.",
+    "“Go Back” is closed and leaves the table.",
+    "“Its Own Backup” is closed and leaves the table.",
+    "“The Spare Key” is closed and leaves the table.",
+    "“What Left” is closed and leaves the table.",
+    "“You Decide Who Is Family” is closed and leaves the table.",
+    "“The Work Link” is closed and leaves the table.",
+    "“For Your IT Team” is closed and leaves the table.",
+    "“Twenty Seconds of Nothing” is closed and leaves the table."
+   ]
+  }
+ ],
+ "fair": "ok   Cards: 40\nok   Most copies of one card: 3\nok   Basics: 12\nok   Cards that cost 1: 10\nok   Mistakes that say when they happened: 16 of 16\nok   Stages that give Trust back: early, mid, late\n     Trust 16, 17 days, 1500 matches\nok   I win: 62%\nok   Something to play on day one: 85%\nok   The middle win comes on day: 12\nok   Furthest behind, and still wins: 37%\nok   Only early cards: 0%\nok   Only mid cards: 6%\nok   Only late cards: 0%\nok   Without early cards: 15% against 62%\nok   Without mid cards: 41% against 62%\nok   Without late cards: 44% against 62%\nok   The card that matters most: Does It Wake?, 10 points\nok   The card that helps least: Is It Still the Grail?, 3 points\n\nStandard play, version 1."
 }

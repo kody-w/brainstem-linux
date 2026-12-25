@@ -1,0 +1,245 @@
+{
+ "game": 1,
+ "began": "2026-12-24",
+ "deck": 1,
+ "plays": [
+  {
+   "card": "h-doubt",
+   "held": true,
+   "said": "ne laptop, does joining bring the old one back, given that the test only adds?\n[missing] No card looks at two tabs open on the same Brainstem, both saving, where the last one could silently erase the other's work. None looks at an existing save meeting a newly published release either, which is how The Old Disk happened. No card here is marked closed, so I treated all 18 as open and can't say what closed changes may have broken.\n\nNow look at each one yourself, and keep what you found with doubt.",
+   "secs": 41,
+   "on": "2026-12-24",
+   "at": "79efc61"
+  },
+  {
+   "card": "h-doubt",
+   "held": false,
+   "said": "Four holes before anything was built: the day's good copy could be overwritten, copies made before a lock stayed open, links weren't listed, and a filter's own page counted as working.",
+   "secs": 0,
+   "on": "2026-12-25",
+   "at": "79efc61",
+   "by_hand": true
+  },
+  {
+   "card": "h-clicks",
+   "held": false,
+   "said": "Going back to earlier versions would have quietly kept an old save with a real sign-in in it. An older check saw it.",
+   "secs": 0,
+   "on": "2026-12-25",
+   "at": "79efc61",
+   "by_hand": true
+  },
+  {
+   "card": "h-clicks",
+   "held": false,
+   "said": "Adding a lock failed: the time of each record was mixed up with a function every list has. Nothing was lost, and nothing was locked.",
+   "secs": 0,
+   "on": "2026-12-25",
+   "at": "79efc61",
+   "by_hand": true
+  },
+  {
+   "card": "h-red",
+   "held": true,
+   "said": "Seven checks were seen failing before their part was built.",
+   "secs": 0,
+   "on": "2026-12-25",
+   "at": "79efc61",
+   "by_hand": true
+  },
+  {
+   "card": "h-grail",
+   "held": true,
+   "said": "Brainstem 542ad72f, not one letter changed",
+   "secs": 0,
+   "on": "2026-12-25",
+   "at": "79efc61"
+  },
+  {
+   "card": "h-attack",
+   "held": true,
+   "said": "16 of 16 held",
+   "secs": 37,
+   "on": "2026-12-25",
+   "at": "79efc61"
+  },
+  {
+   "card": "h-forty",
+   "held": true,
+   "said": "40 of 40 loaded, and all 43 are listed in 321 ms.",
+   "secs": 19,
+   "on": "2026-12-25",
+   "at": "79efc61"
+  },
+  {
+   "card": "h-file",
+   "held": true,
+   "said": "19 of 19 held",
+   "secs": 146,
+   "on": "2026-12-25",
+   "at": "79efc61"
+  },
+  {
+   "card": "h-relay",
+   "held": true,
+   "said": "3 of 3 held",
+   "secs": 13,
+   "on": "2026-12-25",
+   "at": "79efc61"
+  },
+  {
+   "card": "h-clicks",
+   "held": true,
+   "said": "25 of 25 held",
+   "secs": 171,
+   "on": "2026-12-25",
+   "at": "79efc61"
+  },
+  {
+   "card": "h-live",
+   "held": true,
+   "said": "The public page is this one.",
+   "secs": 1,
+   "on": "2026-12-25",
+   "at": "fb298bb"
+  },
+  {
+   "card": "h-out",
+   "held": false,
+   "said": "FAIL a new site is asked about, and the answer is kept\nFAIL company settings: a passphrase is required and only listed sites work",
+   "secs": 257,
+   "on": "2026-12-25",
+   "at": "fb298bb"
+  },
+  {
+   "card": "h-out",
+   "held": false,
+   "said": "The IT page did nothing when its button was pressed in the first moment. On a real network a person would have thought it was broken.",
+   "secs": 0,
+   "on": "2026-12-25",
+   "at": "fb298bb",
+   "by_hand": true
+  },
+  {
+   "card": "h-clicks",
+   "held": true,
+   "said": "26 of 26 held",
+   "secs": 172,
+   "on": "2026-12-25",
+   "at": "fb298bb"
+  },
+  {
+   "card": "h-file",
+   "held": false,
+   "said": "FAIL a real terminal\nAssertionError [ERR_ASSERTION]: The input did not match the regular expression /Linux 7/. Input:\nFAIL memory, files and sign-in survive a reload\nAssertionError [ERR_ASSERTION]: The input did not match the regular expression /typed here\\s*",
+   "secs": 152,
+   "on": "2026-12-25",
+   "at": "fb298bb"
+  },
+  {
+   "card": "h-attack",
+   "held": true,
+   "said": "16 of 16 held",
+   "secs": 35,
+   "on": "2026-12-25",
+   "at": "fb298bb"
+  },
+  {
+   "card": "h-forty",
+   "held": true,
+   "said": "40 of 40 loaded, and all 43 are listed in 480 ms.",
+   "secs": 19,
+   "on": "2026-12-25",
+   "at": "fb298bb"
+  },
+  {
+   "card": "h-live",
+   "held": true,
+   "said": "The public page is this one.",
+   "secs": 1,
+   "on": "2026-12-25",
+   "at": "6c4d822"
+  },
+  {
+   "card": "h-clicks",
+   "held": true,
+   "said": "27 of 27 held",
+   "secs": 167,
+   "on": "2026-12-25",
+   "at": "6c4d822"
+  },
+  {
+   "card": "h-relay",
+   "held": true,
+   "said": "3 of 3 held",
+   "secs": 13,
+   "on": "2026-12-25",
+   "at": "6c4d822"
+  },
+  {
+   "card": "h-file",
+   "held": true,
+   "said": "21 of 21 held",
+   "secs": 148,
+   "on": "2026-12-25",
+   "at": "6c4d822"
+  },
+  {
+   "card": "h-live",
+   "held": true,
+   "said": "The public page is this one.",
+   "secs": 1,
+   "on": "2026-12-25",
+   "at": "6c4d822"
+  },
+  {
+   "card": "h-out",
+   "held": true,
+   "said": "27 of 27 held",
+   "secs": 196,
+   "on": "2026-12-25",
+   "at": "6c4d822"
+  }
+ ],
+ "slips": [
+  "p-missing-file",
+  "p-kept",
+  "p-at",
+  "p-same-port",
+  "p-nothing",
+  "p-nothing"
+ ],
+ "open": [
+  "box",
+  "versions",
+  "folder",
+  "recovery",
+  "activity",
+  "trust",
+  "company",
+  "it-page",
+  "relay",
+  "real-chat",
+  "address",
+  "office",
+  "outsider",
+  "first-python",
+  "one-site",
+  "signed",
+  "models",
+  "merge"
+ ],
+ "ended": "2026-12-25",
+ "about": "Ready for people at work: agents in boxes, nothing lost, everything that leaves in plain sight",
+ "closed": [
+  "box",
+  "versions",
+  "folder",
+  "recovery",
+  "activity",
+  "trust",
+  "company",
+  "it-page",
+  "first-python"
+ ]
+}

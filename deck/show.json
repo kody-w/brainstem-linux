@@ -2,8 +2,8 @@
  "title": "Brainstem in a Tab",
  "about": "A real Brainstem on a real Linux machine in a browser tab, made ready for people at work.",
  "head": "Would a careful company let its people try this?",
- "version": 1,
- "fair": "",
+ "version": 2,
+ "fair": "ok   Cards: 40\nok   Most copies of one card: 3\nok   Basics: 12\nok   Cards that cost 1: 10\nok   Mistakes that say when they happened: 16 of 16\nok   Stages that give Trust back: early, mid, late\n     Trust 16, 17 days, 1500 matches\nok   I win: 62%\nok   Something to play on day one: 85%\nok   The middle win comes on day: 12\nok   Furthest behind, and still wins: 37%\nok   Only early cards: 0%\nok   Only mid cards: 6%\nok   Only late cards: 0%\nok   Without early cards: 15% against 62%\nok   Without mid cards: 41% against 62%\nok   Without late cards: 44% against 62%\nok   The card that matters most: Does It Wake?, 10 points\nok   The card that helps least: Is It Still the Grail?, 3 points\n\nStandard play, version 1.",
  "stages": [
   {
    "id": "early",
@@ -368,7 +368,7 @@
      "mark": "🖱️",
      "cost": 8,
      "power": 14,
-     "copies": 1,
+     "copies": 2,
      "what": "The whole page, played through in a browser. Nothing goes out without it.",
      "kind": "move",
      "trust": 3,
@@ -394,7 +394,7 @@
      "mark": "🚀",
      "cost": 9,
      "power": 15,
-     "copies": 1,
+     "copies": 2,
      "what": "The same clicks on the public page, as a stranger would get it.",
      "kind": "move",
      "trust": 3,
@@ -413,50 +413,17 @@
      "trust": 4,
      "base": null,
      "real": true
-    },
-    {
-     "id": "s-receipts",
-     "name": "Work Receipts",
-     "mark": "🧾",
-     "cost": 7,
-     "power": 9,
-     "copies": 1,
-     "what": "Proof of what was really done.",
-     "kind": "basic",
-     "trust": 3,
-     "base": true,
-     "real": false
-    },
-    {
-     "id": "s-lock",
-     "name": "Prototype Lock",
-     "mark": "🔐",
-     "cost": 9,
-     "power": 12,
-     "copies": 1,
-     "what": "Lock what was accepted, so it cannot slide.",
-     "kind": "basic",
-     "trust": 4,
-     "base": true,
-     "real": false
     }
    ]
   }
  ],
  "ghost": [
   {
-   "name": "The Old Disk",
-   "mark": "💽",
-   "size": 2,
-   "what": "Half of a change gets built, and the other half stays old.",
-   "seen": "24 December: the snapshot was rebuilt but not the disk under it, so a closed tab still looked signed in."
-  },
-  {
    "name": "Typing Into Nothing",
    "mark": "⌨️",
    "size": 2,
    "what": "A check acts before the thing it checks is there.",
-   "seen": "24 December: two checks passed here and failed on the public page, because the terminal was still downloading."
+   "seen": "25 December, a third time: the check for the borrowed cursor typed before the passphrase box was open, and seemed to prove the fault it was meant to find."
   },
   {
    "name": "The Missing File",
@@ -464,20 +431,6 @@
    "size": 2,
    "what": "A check fails, but not for the reason on the card.",
    "seen": "25 December, twice in ten minutes: this deck's tool was copied without its cards, and seven checks failed for the wrong reason."
-  },
-  {
-   "name": "The Same Name Twice",
-   "mark": "👯",
-   "size": 3,
-   "what": "A small name covers a bigger one, and the page never starts.",
-   "seen": "24 December: found on a second reading, before it ran."
-  },
-  {
-   "name": "Everything Saves Itself",
-   "mark": "📣",
-   "size": 3,
-   "what": "Saying more than it does.",
-   "seen": "24 December: the page said everything was saved. Without a lock, the sign-in wasn't."
   },
   {
    "name": "The Wrong Door",
@@ -555,6 +508,27 @@
    "size": 8,
    "what": "One small thing in a big step stops the whole step.",
    "seen": "25 December: a long command was refused because one word in it looked dangerous."
+  },
+  {
+   "name": "The Kept Copy",
+   "mark": "💥",
+   "size": 4,
+   "what": "A new feature keeps something an older rule had thrown away.",
+   "seen": "25 December: earlier versions would have kept a save with a real sign-in in it. Caught before release."
+  },
+  {
+   "name": "Every List Has an At",
+   "mark": "💥",
+   "size": 4,
+   "what": "Two things share a word, and only one of them is yours.",
+   "seen": "25 December: a lock could not be added, because the time was read from the wrong thing."
+  },
+  {
+   "name": "Somebody Else's Door",
+   "mark": "💥",
+   "size": 4,
+   "what": "A check takes a door number for granted, and somebody else lives there.",
+   "seen": "25 December: another program on this Mac had the relay check's port, and the check blamed GitHub."
   }
  ],
  "groups": [
@@ -836,7 +810,11 @@
    "wrong": "The first Python command typed in a new browser fetches 272 small files, one after another.",
    "better": "The terminal feels alive.",
    "test": "In a new browser on the live page, a Python command typed the moment it is ready answers in under 8 seconds.",
-   "done": null,
+   "done": {
+    "proof": "In a new browser on the public page, typed at once: a few seconds, where it was over 20",
+    "ran": "./ptest.sh 'a first Python' https://kody-w.github.io/brainstem-linux/",
+    "on": "2026-12-25"
+   },
    "size": 3,
    "ghost": [
     [
@@ -912,6 +890,22 @@
      "It would."
     ]
    ]
+  },
+  {
+   "id": "cursor",
+   "name": "Whose Cursor Is It?",
+   "mark": "🖱️",
+   "who": "now",
+   "wrong": "When a reply finishes, the chat page takes the cursor. What you were typing elsewhere, a passphrase too, goes on in the chat and can be sent.",
+   "better": "Words land where the person is looking.",
+   "test": "Type half a passphrase, let the chat ask for the cursor, type the rest: all of it is in the passphrase box.",
+   "done": {
+    "proof": "The whole passphrase stayed in its box and nothing reached the chat. Before, the second half went to the chat page",
+    "ran": "./ptest.sh 'never takes the cursor'",
+    "on": "2026-12-25"
+   },
+   "size": 1,
+   "ghost": null
   }
  ],
  "names": {
@@ -948,6 +942,172 @@
   "s-receipts": "Work Receipts",
   "s-lock": "Prototype Lock"
  },
- "changes": [],
- "games": []
+ "changes": [
+  {
+   "after": 1,
+   "version": 2,
+   "on": "2026-12-25",
+   "why": [
+    "“Typing Into Nothing” happened again, so it is heavier now.",
+    "“The Missing File” happened again, so it is heavier now.",
+    "Ghost gets “The Kept Copy”: it happened in this game.",
+    "Ghost gets “Every List Has an At”: it happened in this game.",
+    "Ghost gets “Somebody Else's Door”: it happened in this game.",
+    "“The Old Disk” hasn't come back, so Ghost puts it away.",
+    "“The Same Name Twice” hasn't come back, so Ghost puts it away.",
+    "“Everything Saves Itself” hasn't come back, so Ghost puts it away.",
+    "One more “Every Click”: it caught something 2 times. One less “Work Receipts”, which didn't.",
+    "One more “It Is Out”: it caught something 2 times. One less “Prototype Lock”, which didn't.",
+    "“A Box for Every Agent” is closed and leaves the table.",
+    "“Go Back” is closed and leaves the table.",
+    "“Its Own Backup” is closed and leaves the table.",
+    "“The Spare Key” is closed and leaves the table.",
+    "“What Left” is closed and leaves the table.",
+    "“You Decide Who Is Family” is closed and leaves the table.",
+    "“The Work Link” is closed and leaves the table.",
+    "“For Your IT Team” is closed and leaves the table.",
+    "“Twenty Seconds of Nothing” is closed and leaves the table."
+   ]
+  }
+ ],
+ "games": [
+  {
+   "game": 1,
+   "ended": "2026-12-25",
+   "about": "Ready for people at work: agents in boxes, nothing lost, everything that leaves in plain sight",
+   "closed": [
+    "box",
+    "versions",
+    "folder",
+    "recovery",
+    "activity",
+    "trust",
+    "company",
+    "it-page",
+    "first-python"
+   ],
+   "plays": [
+    {
+     "card": "h-doubt",
+     "held": true,
+     "said": "ne laptop, does joining bring the old one back, given that the test only adds?\n[missing] No card looks at two tabs open on the same Brainstem, both saving, where the last one could silently erase the other's work. None looks at an existing save meeting a newly published release either, which is how The Old Disk happened. No card here is marked closed, so I treated all 18 as open and can't say what closed changes may have broken.\n\nNow look at each one yourself, and keep what you found with doubt."
+    },
+    {
+     "card": "h-doubt",
+     "held": false,
+     "said": "Four holes before anything was built: the day's good copy could be overwritten, copies made before a lock stayed open, links weren't listed, and a filter's own page counted as working."
+    },
+    {
+     "card": "h-clicks",
+     "held": false,
+     "said": "Going back to earlier versions would have quietly kept an old save with a real sign-in in it. An older check saw it."
+    },
+    {
+     "card": "h-clicks",
+     "held": false,
+     "said": "Adding a lock failed: the time of each record was mixed up with a function every list has. Nothing was lost, and nothing was locked."
+    },
+    {
+     "card": "h-red",
+     "held": true,
+     "said": "Seven checks were seen failing before their part was built."
+    },
+    {
+     "card": "h-grail",
+     "held": true,
+     "said": "Brainstem 542ad72f, not one letter changed"
+    },
+    {
+     "card": "h-attack",
+     "held": true,
+     "said": "16 of 16 held"
+    },
+    {
+     "card": "h-forty",
+     "held": true,
+     "said": "40 of 40 loaded, and all 43 are listed in 321 ms."
+    },
+    {
+     "card": "h-file",
+     "held": true,
+     "said": "19 of 19 held"
+    },
+    {
+     "card": "h-relay",
+     "held": true,
+     "said": "3 of 3 held"
+    },
+    {
+     "card": "h-clicks",
+     "held": true,
+     "said": "25 of 25 held"
+    },
+    {
+     "card": "h-live",
+     "held": true,
+     "said": "The public page is this one."
+    },
+    {
+     "card": "h-out",
+     "held": false,
+     "said": "FAIL a new site is asked about, and the answer is kept\nFAIL company settings: a passphrase is required and only listed sites work"
+    },
+    {
+     "card": "h-out",
+     "held": false,
+     "said": "The IT page did nothing when its button was pressed in the first moment. On a real network a person would have thought it was broken."
+    },
+    {
+     "card": "h-clicks",
+     "held": true,
+     "said": "26 of 26 held"
+    },
+    {
+     "card": "h-file",
+     "held": false,
+     "said": "FAIL a real terminal\nAssertionError [ERR_ASSERTION]: The input did not match the regular expression /Linux 7/. Input:\nFAIL memory, files and sign-in survive a reload\nAssertionError [ERR_ASSERTION]: The input did not match the regular expression /typed here\\s*"
+    },
+    {
+     "card": "h-attack",
+     "held": true,
+     "said": "16 of 16 held"
+    },
+    {
+     "card": "h-forty",
+     "held": true,
+     "said": "40 of 40 loaded, and all 43 are listed in 480 ms."
+    },
+    {
+     "card": "h-live",
+     "held": true,
+     "said": "The public page is this one."
+    },
+    {
+     "card": "h-clicks",
+     "held": true,
+     "said": "27 of 27 held"
+    },
+    {
+     "card": "h-relay",
+     "held": true,
+     "said": "3 of 3 held"
+    },
+    {
+     "card": "h-file",
+     "held": true,
+     "said": "21 of 21 held"
+    },
+    {
+     "card": "h-live",
+     "held": true,
+     "said": "The public page is this one."
+    },
+    {
+     "card": "h-out",
+     "held": true,
+     "said": "27 of 27 held"
+    }
+   ]
+  }
+ ]
 }

@@ -9,10 +9,11 @@
   play.py wrong CARD         the last play of this card blamed the project for a fault in the check: don't count it
   play.py undo               take back the last change of the deck
   play.py check              is the deck still fair?     play.py page: write what the web page shows     play.py match: one match to watch
+  play.py press              the whole deck, its rules and its history as one RAR card. Needs a copy of kody-w/RAR (RAR=folder)
 
 A game is one round of real work: look (early), change (middle), prove (late). `end` moves at most two copies: a card that caught
 something gets one more, taken from a card of the same stage that did nothing. New mistakes join Ghost. Closed work leaves the
-table and the next worst thing joins. Then the numbers are fitted again, and a deck that isn't fair is never kept."""
+table and the next worst thing joins. The last copy of a project card always stays: it may be waiting for a person. Then the numbers are fitted again, and a deck that isn't fair is never kept."""
 import concurrent.futures as cf, copy, datetime as dt, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -20,7 +21,7 @@ H = Path(__file__).resolve().parent; ROOT = H.parent; KIT = H / "kit"; LIVE = "h
 STAGES = [("early", "See what is true"), ("mid", "Change it safely"), ("late", "Prove it and let it out")]
 NAMES = {"early": "Early", "mid": "Middle", "late": "Late"}
 read = lambda n: json.loads((H / n).read_text(encoding="utf-8")) if (H / n).exists() else None
-def put(n, x): t = H / (n + ".part"); t.parent.mkdir(exist_ok=True); t.write_text(json.dumps(x, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"); os.replace(t, H / n)
+def put(n, x): t = H / f"{n}.{os.getpid()}.part"; t.parent.mkdir(exist_ok=True); t.write_text(json.dumps(x, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"); os.replace(t, H / n)
 stage = lambda c: "early" if c["cost"] < 4 else "mid" if c["cost"] < 7 else "late"
 today = lambda: dt.date.today().isoformat()
 def sh(*a, t=900, **env):
@@ -110,7 +111,7 @@ def changes(h, d, g):
     did = lambda c, gs: sum(p["card"] == c["id"] for q in gs for p in q["plays"]); caught = lambda c, gs: sum(p["card"] == c["id"] and not p["held"] for q in gs for p in q["plays"]); mine = [c for c in h["cards"] if not c.get("base")]
     out = []
     for up in sorted((c for c in mine if caught(c, [g]) and c["copies"] < 3), key=lambda c: -caught(c, [g])):
-        idle = [c for c in h["cards"] if c is not up and stage(c) == stage(up) and c["copies"] and not caught(c, past) and c["id"] not in [x[1] for x in out] and c["id"] not in [x[0] for x in out] and (not c.get("base") or sum(b["copies"] for b in h["cards"] if b.get("base")) > 10) and not (up["cost"] != 1 and c["cost"] == 1 and sum(b["copies"] for b in h["cards"] if b["cost"] == 1) <= 9)]
+        idle = [c for c in h["cards"] if c is not up and stage(c) == stage(up) and c["copies"] and (c.get("base") or c["copies"] > 1) and not caught(c, past) and c["id"] not in [x[1] for x in out] and c["id"] not in [x[0] for x in out] and (not c.get("base") or sum(b["copies"] for b in h["cards"] if b.get("base")) > 10) and not (up["cost"] != 1 and c["cost"] == 1 and sum(b["copies"] for b in h["cards"] if b["cost"] == 1) <= 9)]
         if idle: down = min(idle, key=lambda c: (did(c, past) if c.get("run") or not c.get("base") else 1, -c["copies"], abs(c["cost"] - up["cost"]))); out.append((up["id"], down["id"], caught(up, [g])))
         if len(out) == 2: break
     return out
@@ -156,6 +157,20 @@ def match(*_):
         c, o = sh(*G, "page", d)
         if c: return c, o
         shutil.copy(d / "match.json", H / "match.json"); m = json.loads((d / "match.json").read_text()); return 0, ("Won. " if m["won"] else "Lost. ") + m["end"] + ". Watch it at match.html."
+def press():
+    rar = Path(os.environ.get("RAR", ROOT / "../RAR")); maker = rar / "cards/press/card_maker_agent.py"
+    if not maker.is_file() or "def keep(" not in maker.read_text(): return 1, "This needs a newer copy of kody-w/RAR. Set RAR to its folder."
+    h, d = read("hand.json"), read("deck.json"); line = lambda t: t if len(t) < 235 else t[:232].rsplit(" ", 1)[0] + "…"
+    say = lambda *x: [{"keyword": k, "text": line(t)} for k, t in x if t]
+    cards = [{"title": c["name"], "what": c["what"], "type": f"{NAMES[stage(c)]} — {c['mark']}", "text": say(("Does", c["what"]), ("Costs", f"{c['cost']} Focus. {c['copies']} in the deck."), ("Plays", f"python3 play.py {c['id'][2:]}" if c.get("run") else "By hand. Write down what came out."))} for c in h["cards"] if c["copies"]]
+    cards += [{"title": m["name"], "what": m["what"], "type": f"Ghost — {m['mark']}", "text": say(("It happened", m["seen"]), ("Does", m["what"]))} for m in d["mistakes"] if not m.get("resting")]
+    cards += [{"title": c["name"], "what": c["wrong"], "type": f"To improve — {c['mark']}", "text": say(("Wrong", c["wrong"]), ("Fix", c["fix"]), ("Done when", c["test"]))} for c in d["improve"] if not c.get("done")]
+    files = [p for p in sorted([*H.glob("*.py"), *H.glob("*.json"), H / "index.html", *KIT.glob("*"), *(H / "games").glob("*.json")]) if p.is_file() and p.name not in ("before.json", "game.json", "match.json") and p.suffix != ".part"]
+    k = {"title": d["title"] + ": the deck", "what": d["about"], "by": d["by"], "made": today(), "private": False, "text": say(("Early", STAGES[0][1] + "."), ("Middle", STAGES[1][1] + "."), ("Late", STAGES[2][1] + "."), ("After each game", "The deck changes by what happened. Version " + str(h["version"]) + ".")), "cards": cards, "files": {str(p.relative_to(H)): str(p) for p in files}}
+    with tempfile.TemporaryDirectory() as t:
+        (Path(t) / "deck.json").write_text(json.dumps(k, ensure_ascii=False)); c, o = sh(sys.executable, "-c", f"import sys;sys.path.insert(0,{str(maker.parent)!r});import card_maker_agent as M,json;r=M.keep({t + '/deck.json'!r},{t!r});M.check(r['file']);print(json.dumps(r['file']))")
+        if c: return c, o[-600:]
+        out = ROOT / "build/deck.card.html"; out.parent.mkdir(exist_ok=True); shutil.copy(json.loads(o.splitlines()[-1]), out); return 0, f"{len(cards)} cards and {len(files)} files in {out.relative_to(ROOT)}, {out.stat().st_size / 1e6:.1f} MB. Read back and whole."
 def show():
     h, d, g = read("hand.json"), read("deck.json"), game(); print(f"{d['title']}, deck version {h['version']}, game {g['game']}\n")
     for s, l in STAGES: print(f"{NAMES[s].upper()}: {l}\n" + "\n".join(f"  {c['copies']}x {c['mark']} {c['name']} ({c['id'][2:]}, {c['cost']}){'' if c.get('run') else ' by hand'}" for c in h["cards"] if stage(c) == s and c["copies"]))
@@ -168,6 +183,7 @@ def main(a):
     elif do == "undo": c, o = undo()
     elif do == "page": c, o = page()
     elif do == "match": c, o = match()
+    elif do == "press": c, o = press()
     elif do == "check": ok, o = judged(h, read("deck.json")); c = int(not ok)
     elif do == "note":
         card = find(h, w[0]) if len(w) > 2 else None
