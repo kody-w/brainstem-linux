@@ -17,6 +17,7 @@ const state = new Uint8Array(await m.vm.save_state());
 const packed = zlib.zstdCompressSync(state, { params: { [zlib.constants.ZSTD_c_compressionLevel]: 19, [zlib.constants.ZSTD_c_windowLog]: 27 }, pledgedSrcSize: state.length });
 fs.writeFileSync(path.join(SITE, 'state.bin.zst'), packed);
 const sha = createHash('sha256').update(packed).digest('hex');
-fs.writeFileSync(path.join(SITE, 'build.json'), JSON.stringify({ state: sha, bytes: packed.length, brainstem: fs.readFileSync(new URL('./grail/rapp_brainstem/VERSION', import.meta.url), 'utf8').trim(), commit: execFileSync('git', ['-C', 'grail', 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() }) + '\n');
+fs.writeFileSync(path.join(SITE, 'build.json'), JSON.stringify({ state: sha, bytes: packed.length, brainstem: fs.readFileSync(new URL('./grail/rapp_brainstem/VERSION', import.meta.url), 'utf8').trim(), commit: execFileSync('git', ['-C', 'grail', 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+  shipped: ['context_memory', 'hacker_news', 'manage_memory'].map(n => createHash('sha256').update(fs.readFileSync(new URL(`./grail/rapp_brainstem/agents/${n}_agent.py`, import.meta.url))).digest('hex')) }) + '\n');
 say(`snapshot ${(state.length / 1e6).toFixed(0)} MB -> ${(packed.length / 1e6).toFixed(1)} MB`);
 process.exit(0);

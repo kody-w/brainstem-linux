@@ -2,11 +2,13 @@
 # PID 1 inside the tab: bring up the machine, run the Brainstem without admin rights, keep a shell on the serial line.
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/home/brainstem TERM=xterm-256color PYTHONUNBUFFERED=1
 mount -t proc -o hidepid=2 proc /proc; mount -t sysfs sys /sys
-mkdir -p /dev/pts; mount -t devpts devpts /dev/pts; mount -t tmpfs -o nosuid,nodev tmp /tmp; mount -t tmpfs -o mode=755 run /run
+umask 022; mkdir -p /dev/pts; mount -t devpts devpts /dev/pts; mount -t tmpfs -o nosuid,nodev tmp /tmp; mount -t tmpfs -o mode=755 run /run
 hostname brainstem
+echo 1 >/proc/sys/fs/protected_hardlinks; echo 1 >/proc/sys/fs/protected_symlinks
 ip link set lo up
 ip link set eth0 up && ip addr add 192.168.86.100/24 dev eth0 && ip route add default via 192.168.86.1
+(umask 077; : >/run/brainstem.log)
 python3 /usr/lib/tab_helper.py >/run/tab_helper.log 2>&1 &
-python3 /usr/lib/run_brainstem.py >/tmp/brainstem.log 2>&1 &
-cd /home/brainstem
+python3 /usr/lib/run_brainstem.py >/run/brainstem.log 2>&1 &
+umask 077; cd /home/brainstem
 while :; do setsid -c sh -l </dev/ttyS0 >/dev/ttyS0 2>&1; done

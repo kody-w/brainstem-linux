@@ -1,0 +1,953 @@
+{
+ "title": "Brainstem in a Tab",
+ "about": "A real Brainstem on a real Linux machine in a browser tab, made ready for people at work.",
+ "head": "Would a careful company let its people try this?",
+ "version": 1,
+ "fair": "",
+ "stages": [
+  {
+   "id": "early",
+   "name": "Early",
+   "line": "See what is true",
+   "cards": [
+    {
+     "id": "h-next",
+     "name": "What Now?",
+     "mark": "🧭",
+     "cost": 1,
+     "power": 1,
+     "copies": 2,
+     "what": "The next open card, its place, and the mistakes not to repeat.",
+     "kind": "basic",
+     "trust": null,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-since",
+     "name": "What Changed?",
+     "mark": "📜",
+     "cost": 1,
+     "power": 1,
+     "copies": 2,
+     "what": "Everything changed here since the public page was last updated.",
+     "kind": "basic",
+     "trust": null,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-goal",
+     "name": "His Own Words",
+     "mark": "🎯",
+     "cost": 1,
+     "power": 2,
+     "copies": 1,
+     "what": "Read what Kody asked for again, word for word, before starting.",
+     "kind": "move",
+     "trust": 1,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-heard",
+     "name": "Somebody Said It",
+     "mark": "👂",
+     "cost": 2,
+     "power": 2,
+     "copies": 1,
+     "what": "What a tester said while using it becomes a card, in their words.",
+     "kind": "move",
+     "trust": 1,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-grail",
+     "name": "Is It Still the Grail?",
+     "mark": "🏺",
+     "cost": 2,
+     "power": 1,
+     "copies": 2,
+     "what": "The Brainstem inside is exactly the published one, not one letter changed.",
+     "kind": "basic",
+     "trust": null,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-live",
+     "name": "Is It Live?",
+     "mark": "📡",
+     "cost": 2,
+     "power": 2,
+     "copies": 1,
+     "what": "Compare what the public gets with what is here.",
+     "kind": "move",
+     "trust": null,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-wake",
+     "name": "Does It Wake?",
+     "mark": "🌅",
+     "cost": 3,
+     "power": 3,
+     "copies": 1,
+     "what": "Resume the machine, set its clock, get a first answer.",
+     "kind": "move",
+     "trust": 2,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-waiting",
+     "name": "Who Is Waiting?",
+     "mark": "⏳",
+     "cost": 3,
+     "power": 2,
+     "copies": 1,
+     "what": "What only a person can settle, all in one list.",
+     "kind": "basic",
+     "trust": null,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-red",
+     "name": "See It Fail First",
+     "mark": "🔴",
+     "cost": 3,
+     "power": 3,
+     "copies": 1,
+     "what": "Watch the check fail for the right reason before changing a line.",
+     "kind": "move",
+     "trust": null,
+     "base": null,
+     "real": false
+    },
+    {
+     "id": "s-ping",
+     "name": "Ping",
+     "mark": "📶",
+     "cost": 1,
+     "power": 1,
+     "copies": 2,
+     "what": "Is it there at all?",
+     "kind": "basic",
+     "trust": null,
+     "base": true,
+     "real": false
+    },
+    {
+     "id": "s-recall",
+     "name": "Recall",
+     "mark": "🗂️",
+     "cost": 1,
+     "power": 1,
+     "copies": 2,
+     "what": "What did we already say about this?",
+     "kind": "basic",
+     "trust": null,
+     "base": true,
+     "real": false
+    },
+    {
+     "id": "m-look-up",
+     "name": "The Look-Up Line",
+     "mark": "🔎",
+     "cost": 1,
+     "power": 1,
+     "copies": 1,
+     "what": "Before the first change: what it moves, and what already exists.",
+     "kind": "move",
+     "trust": null,
+     "base": true,
+     "real": false
+    },
+    {
+     "id": "s-remember",
+     "name": "Remember",
+     "mark": "📌",
+     "cost": 2,
+     "power": 2,
+     "copies": 1,
+     "what": "Keep this fact for next time.",
+     "kind": "basic",
+     "trust": null,
+     "base": true,
+     "real": false
+    },
+    {
+     "id": "s-logs",
+     "name": "Log Detective",
+     "mark": "🕵️",
+     "cost": 2,
+     "power": 2,
+     "copies": 1,
+     "what": "Find what really happened.",
+     "kind": "basic",
+     "trust": null,
+     "base": true,
+     "real": false
+    },
+    {
+     "id": "m-two-strikes",
+     "name": "Two Strikes",
+     "mark": "✌️",
+     "cost": 2,
+     "power": 2,
+     "copies": 1,
+     "what": "After a second correction, stop until the picture is agreed.",
+     "kind": "move",
+     "trust": 1,
+     "base": true,
+     "real": false
+    },
+    {
+     "id": "m-contract",
+     "name": "The Contract",
+     "mark": "🤝",
+     "cost": 3,
+     "power": 3,
+     "copies": 1,
+     "what": "What was asked, a finish line, and checks that decide.",
+     "kind": "move",
+     "trust": null,
+     "base": true,
+     "real": false
+    }
+   ]
+  },
+  {
+   "id": "mid",
+   "name": "Middle",
+   "line": "Change it safely",
+   "cards": [
+    {
+     "id": "h-look",
+     "name": "Look With Your Own Eyes",
+     "mark": "👀",
+     "cost": 4,
+     "power": 6,
+     "copies": 2,
+     "what": "The real page in a real browser, every screen side by side.",
+     "kind": "basic",
+     "trust": null,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-doubt",
+     "name": "Ghost's Question",
+     "mark": "❓",
+     "cost": 4,
+     "power": 7,
+     "copies": 1,
+     "what": "A second mind asks the hard question before the fix is written.",
+     "kind": "move",
+     "trust": null,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-around",
+     "name": "Around It, Never In It",
+     "mark": "🧱",
+     "cost": 5,
+     "power": 9,
+     "copies": 1,
+     "what": "Build the protection outside the Brainstem, so every update still fits.",
+     "kind": "move",
+     "trust": 3,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-attack",
+     "name": "Send In the Thief",
+     "mark": "🥷",
+     "cost": 5,
+     "power": 7,
+     "copies": 3,
+     "what": "A hostile agent looks for the sign-in, the memories and a way out.",
+     "kind": "basic",
+     "trust": 1,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-slice",
+     "name": "One Small Part",
+     "mark": "🍰",
+     "cost": 6,
+     "power": 11,
+     "copies": 1,
+     "what": "One part, used for real the same day, then the next.",
+     "kind": "move",
+     "trust": 4,
+     "base": null,
+     "real": false
+    },
+    {
+     "id": "h-forty",
+     "name": "Forty Strangers",
+     "mark": "🎭",
+     "cost": 6,
+     "power": 8,
+     "copies": 1,
+     "what": "Forty agents from the public catalogue, loaded one after another.",
+     "kind": "basic",
+     "trust": 2,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "s-workbench",
+     "name": "Workbench",
+     "mark": "🛠️",
+     "cost": 4,
+     "power": 6,
+     "copies": 1,
+     "what": "Build and check one part.",
+     "kind": "basic",
+     "trust": null,
+     "base": true,
+     "real": false
+    },
+    {
+     "id": "m-undo",
+     "name": "Decide, and Keep the Undo",
+     "mark": "↩️",
+     "cost": 5,
+     "power": 9,
+     "copies": 1,
+     "what": "Take the decision, make it reversible, tell the person after.",
+     "kind": "move",
+     "trust": 4,
+     "base": true,
+     "real": false
+    },
+    {
+     "id": "s-judge",
+     "name": "Regression Judge",
+     "mark": "⚖️",
+     "cost": 5,
+     "power": 7,
+     "copies": 1,
+     "what": "Is the new one better, or only different?",
+     "kind": "basic",
+     "trust": 2,
+     "base": true,
+     "real": false
+    }
+   ]
+  },
+  {
+   "id": "late",
+   "name": "Late",
+   "line": "Prove it and let it out",
+   "cards": [
+    {
+     "id": "h-relay",
+     "name": "The Blind Relay",
+     "mark": "🕊️",
+     "cost": 7,
+     "power": 9,
+     "copies": 1,
+     "what": "A real sign-in code from GitHub, carried by something that cannot read it.",
+     "kind": "basic",
+     "trust": 2,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-clicks",
+     "name": "Every Click",
+     "mark": "🖱️",
+     "cost": 8,
+     "power": 14,
+     "copies": 1,
+     "what": "The whole page, played through in a browser. Nothing goes out without it.",
+     "kind": "move",
+     "trust": 3,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-file",
+     "name": "One File, No Server",
+     "mark": "📄",
+     "cost": 8,
+     "power": 12,
+     "copies": 1,
+     "what": "Everything in one page, opened from a folder with nothing else there.",
+     "kind": "basic",
+     "trust": 2,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-out",
+     "name": "It Is Out",
+     "mark": "🚀",
+     "cost": 9,
+     "power": 15,
+     "copies": 1,
+     "what": "The same clicks on the public page, as a stranger would get it.",
+     "kind": "move",
+     "trust": 3,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "h-worked",
+     "name": "Did It Really Work?",
+     "mark": "🏁",
+     "cost": 10,
+     "power": 17,
+     "copies": 1,
+     "what": "One thing to try on a real work laptop. Open until a person says yes.",
+     "kind": "move",
+     "trust": 4,
+     "base": null,
+     "real": true
+    },
+    {
+     "id": "s-receipts",
+     "name": "Work Receipts",
+     "mark": "🧾",
+     "cost": 7,
+     "power": 9,
+     "copies": 1,
+     "what": "Proof of what was really done.",
+     "kind": "basic",
+     "trust": 3,
+     "base": true,
+     "real": false
+    },
+    {
+     "id": "s-lock",
+     "name": "Prototype Lock",
+     "mark": "🔐",
+     "cost": 9,
+     "power": 12,
+     "copies": 1,
+     "what": "Lock what was accepted, so it cannot slide.",
+     "kind": "basic",
+     "trust": 4,
+     "base": true,
+     "real": false
+    }
+   ]
+  }
+ ],
+ "ghost": [
+  {
+   "name": "The Old Disk",
+   "mark": "💽",
+   "size": 2,
+   "what": "Half of a change gets built, and the other half stays old.",
+   "seen": "24 December: the snapshot was rebuilt but not the disk under it, so a closed tab still looked signed in."
+  },
+  {
+   "name": "Typing Into Nothing",
+   "mark": "⌨️",
+   "size": 2,
+   "what": "A check acts before the thing it checks is there.",
+   "seen": "24 December: two checks passed here and failed on the public page, because the terminal was still downloading."
+  },
+  {
+   "name": "The Missing File",
+   "mark": "🧷",
+   "size": 2,
+   "what": "A check fails, but not for the reason on the card.",
+   "seen": "25 December, twice in ten minutes: this deck's tool was copied without its cards, and seven checks failed for the wrong reason."
+  },
+  {
+   "name": "The Same Name Twice",
+   "mark": "👯",
+   "size": 3,
+   "what": "A small name covers a bigger one, and the page never starts.",
+   "seen": "24 December: found on a second reading, before it ran."
+  },
+  {
+   "name": "Everything Saves Itself",
+   "mark": "📣",
+   "size": 3,
+   "what": "Saying more than it does.",
+   "seen": "24 December: the page said everything was saved. Without a lock, the sign-in wasn't."
+  },
+  {
+   "name": "The Wrong Door",
+   "mark": "🚪",
+   "size": 3,
+   "what": "A button inside the tab reaches for the person's own computer.",
+   "seen": "23 December: “Get help” knocked on a program outside the tab."
+  },
+  {
+   "name": "Twenty Seconds",
+   "mark": "🐌",
+   "size": 3,
+   "what": "It works, and feels broken.",
+   "seen": "24 December: a first Python command on the public page took 21 seconds and 272 downloads."
+  },
+  {
+   "name": "The Empty Link",
+   "mark": "🔗",
+   "size": 4,
+   "what": "One wrong number in the disk, and nothing starts.",
+   "seen": "A newer Linux reads a link by its written length, and the length was 0."
+  },
+  {
+   "name": "The Changed Envelope",
+   "mark": "✉️",
+   "size": 4,
+   "what": "A service changes how it hands things over.",
+   "seen": "The sign-in relay stopped working when messages began to arrive in another form."
+  },
+  {
+   "name": "The Old Key",
+   "mark": "🗝️",
+   "size": 4,
+   "what": "The new way is safe, and the old copy is still lying there.",
+   "seen": "24 December: an older save kept a real sign-in after it had been opened. Found by reading, before release."
+  },
+  {
+   "name": "Locked, But Not All",
+   "mark": "🔓",
+   "size": 5,
+   "what": "Something is still being written while the door closes.",
+   "seen": "24 December: a save running while a lock was added could have landed unprotected. Found by reading, before release."
+  },
+  {
+   "name": "The Attack That Never Ran",
+   "mark": "🎯",
+   "size": 5,
+   "what": "A check says safe because the attacker fell over his own feet.",
+   "seen": "24 December: the first hostile agent had a typing mistake and never loaded."
+  },
+  {
+   "name": "Pretend Replies",
+   "mark": "🎬",
+   "size": 6,
+   "what": "Everything passes, and no real person has used it.",
+   "seen": "True of every check up to 25 December 2026."
+  },
+  {
+   "name": "Waiting for One Address",
+   "mark": "📮",
+   "size": 6,
+   "what": "The last step sits with a busy person.",
+   "seen": "24 December: the sign-in relay was ready, asked for twice, and not deployed."
+  },
+  {
+   "name": "The Shared House",
+   "mark": "🏘️",
+   "size": 7,
+   "what": "Pages that live at one address can open each other's drawers.",
+   "seen": "24 December: found in a security review. A lock helps, and an address of its own ends it."
+  },
+  {
+   "name": "One Dangerous Word",
+   "mark": "🧨",
+   "size": 8,
+   "what": "One small thing in a big step stops the whole step.",
+   "seen": "25 December: a long command was refused because one word in it looked dangerous."
+  }
+ ],
+ "groups": [
+  {
+   "id": "now",
+   "name": "Can start now",
+   "line": "No one needs to be asked."
+  },
+  {
+   "id": "ask",
+   "name": "Needs Kody",
+   "line": "An account, a person or a decision."
+  },
+  {
+   "id": "later",
+   "name": "Worth it, not next",
+   "line": ""
+  }
+ ],
+ "improve": [
+  {
+   "id": "box",
+   "name": "A Box for Every Agent",
+   "mark": "📦",
+   "who": "now",
+   "wrong": "An added agent ran as part of the Brainstem: it could read every memory and use the sign-in.",
+   "better": "One bad agent can't take everything.",
+   "test": "A hostile agent finds no memory, no sign-in and no other agent, and leaves nothing running.",
+   "done": {
+    "proof": "Before: an added agent read the token file and every memory (test.mjs at 79efc61 shows it running as the Brainstem's own user). Now 13 ways out are refused, it finds nothing, and nothing is left running",
+    "ran": "",
+    "on": "2026-12-25"
+   },
+   "size": 5,
+   "ghost": [
+    [
+     "Does the file run any of its own code before the box exists, when it is first opened to learn its name?",
+     "No: naming it also happens in the box. An agent that attacks while loading was added to the checks, and saw nothing."
+    ]
+   ]
+  },
+  {
+   "id": "versions",
+   "name": "Go Back",
+   "mark": "⏪",
+   "who": "now",
+   "wrong": "There is one saved copy. A bad save replaces the good one.",
+   "better": "A mistake costs a click, not a memory.",
+   "test": "Delete an agent, go back: it is there. Go back again: it is gone.",
+   "done": {
+    "proof": "An agent deleted by mistake came back with one press, and going back was undone too",
+    "ran": "./ptest.sh 'go back to an earlier'",
+    "on": "2026-12-25"
+   },
+   "size": 3,
+   "ghost": [
+    [
+     "If storage fills or the tab closes halfway, can the oldest good version be lost?",
+     "The new save and the version it replaces go in as one step, so either both are there or neither."
+    ]
+   ]
+  },
+  {
+   "id": "folder",
+   "name": "Its Own Backup",
+   "mark": "📁",
+   "who": "now",
+   "wrong": "Clearing the browser's data erases everything.",
+   "better": "It outlives the browser.",
+   "test": "Two files after the first backup. After a lock is added both are locked, and one opens in another browser.",
+   "done": {
+    "proof": "Two copies in the folder, both locked after a lock was added; one opened in another browser",
+    "ran": "./ptest.sh 'backs itself up'",
+    "on": "2026-12-25"
+   },
+   "size": 3,
+   "ghost": [
+    [
+     "Does today's bad save overwrite the only good copy in the folder?",
+     "It would have."
+    ]
+   ]
+  },
+  {
+   "id": "recovery",
+   "name": "The Spare Key",
+   "mark": "🗝️",
+   "who": "now",
+   "wrong": "A forgotten passphrase loses everything.",
+   "better": "People dare to use the lock.",
+   "test": "The key opens the lock, a new passphrase follows, and the old key stops working.",
+   "done": {
+    "proof": "The key opened the lock, asked for a new passphrase, and stopped working after that",
+    "ran": "./ptest.sh 'recovery key'",
+    "on": "2026-12-25"
+   },
+   "size": 3,
+   "ghost": [
+    [
+     "Do the old key and passphrase still open earlier versions and folder copies?",
+     "Not the versions here, which are sealed again. Copies made before do open with them, and the page says so."
+    ]
+   ]
+  },
+  {
+   "id": "activity",
+   "name": "What Left",
+   "mark": "🧾",
+   "who": "now",
+   "wrong": "Nobody can see what was sent, or where. The chat page also sends some requests by itself.",
+   "better": "A security team can look instead of believe.",
+   "test": "After a chat the list names each site. A blocked one says so. It survives a reload and holds no token.",
+   "done": {
+    "proof": "GitHub, Copilot and the catalogue were listed with sizes, evil.example as blocked, and no token",
+    "ran": "./ptest.sh 'activity list'",
+    "on": "2026-12-25"
+   },
+   "size": 3,
+   "ghost": [
+    [
+     "What leaves without fetch: images, sockets, workers, frames, links?",
+     "The chat page may load nothing from outside by itself. A link leaves when somebody presses it."
+    ]
+   ]
+  },
+  {
+   "id": "trust",
+   "name": "You Decide Who Is Family",
+   "mark": "🤝",
+   "who": "now",
+   "wrong": "With every agent boxed, one that should use your memories can't.",
+   "better": "Safe first, useful when you say so.",
+   "test": "Boxed, then trusted, still trusted after a reload, then boxed again.",
+   "done": {
+    "proof": "Boxed, trusted, still trusted after a reload, boxed again",
+    "ran": "./ptest.sh 'boxed until you trust'",
+    "on": "2026-12-25"
+   },
+   "size": 2,
+   "ghost": [
+    [
+     "If a trusted agent downloads code, does it stay trusted?",
+     "Yes, and it can't be otherwise."
+    ]
+   ]
+  },
+  {
+   "id": "company",
+   "name": "The Work Link",
+   "mark": "💼",
+   "who": "now",
+   "wrong": "“Get help” offers only a public page, and an unlocked laptop shows everything.",
+   "better": "Something to hand to a tester at work without a talk first.",
+   "test": "The link asks for a passphrase, there is no public button, and an idle tab locks.",
+   "done": {
+    "proof": "Passphrase first, no public button, and an idle tab locked itself",
+    "ran": "./ptest.sh 'a company link'",
+    "on": "2026-12-25"
+   },
+   "size": 2,
+   "ghost": [
+    [
+     "When the idle tab locks, is the key really gone, or only covered?",
+     "Gone: the whole page is thrown away and starts again."
+    ]
+   ]
+  },
+  {
+   "id": "it-page",
+   "name": "For Your IT Team",
+   "mark": "🧑‍💻",
+   "who": "now",
+   "wrong": "Nobody can tell whether an office network will let it work before trying.",
+   "better": "IT gets an answer in a minute.",
+   "test": "With one address blocked, the page names that one and says the others work.",
+   "done": {
+    "proof": "The blocked address was named and the others worked",
+    "ran": "./ptest.sh 'the IT page'",
+    "on": "2026-12-25"
+   },
+   "size": 2,
+   "ghost": [
+    [
+     "If the filter answers with its own page, does that count as working?",
+     "It would have, for some addresses."
+    ]
+   ]
+  },
+  {
+   "id": "relay",
+   "name": "Nobody in the Middle",
+   "mark": "🕊️",
+   "who": "ask",
+   "wrong": "Live sign-in still passes through a personal server that can see it on the way back.",
+   "better": "The first question every company asks has a good answer.",
+   "test": "A real sign-in on the live page, and test_relay.mjs passes against the deployed address.",
+   "done": null,
+   "size": 1,
+   "ghost": [
+    [
+     "Has the person in the middle only moved to Cloudflare?",
+     "No: the relay carries bytes it can't read. A relay posing as GitHub was refused in test_relay.mjs."
+    ]
+   ]
+  },
+  {
+   "id": "real-chat",
+   "name": "One Real Conversation",
+   "mark": "💬",
+   "who": "ask",
+   "wrong": "Every check so far used pretend AI replies. No real account has chatted through this version.",
+   "better": "We know, and don't only think, that it works.",
+   "test": "The reply is on the screen, the memory is there after a reload, and a message after 40 minutes is answered.",
+   "done": null,
+   "size": 1,
+   "ghost": [
+    [
+     "What happens when a real sign-in runs out in the middle of a chat?",
+     "Not known."
+    ]
+   ]
+  },
+  {
+   "id": "address",
+   "name": "An Address of Its Own",
+   "mark": "🏠",
+   "who": "ask",
+   "wrong": "It shares a web address with other pages, and pages on one address can read each other's storage.",
+   "better": "The lock becomes a second wall, not the only one.",
+   "test": "A Brainstem saved at the old address opens at the new one, and nothing is left behind.",
+   "done": null,
+   "size": 2,
+   "ghost": [
+    [
+     "What happens to people saved at the old address?",
+     "The browser won't carry it over."
+    ]
+   ]
+  },
+  {
+   "id": "office",
+   "name": "A Real Office Laptop",
+   "mark": "💻",
+   "who": "ask",
+   "wrong": "It has never run on a managed Windows laptop behind a company filter.",
+   "better": "That is the place it is for.",
+   "test": "Their IT result, and a memory that is still there the next day after a restart.",
+   "done": null,
+   "size": 2,
+   "ghost": [
+    [
+     "Was the browser really closed, and the laptop restarted?",
+     "The card didn't say."
+    ]
+   ]
+  },
+  {
+   "id": "outsider",
+   "name": "Somebody Else Breaks In",
+   "mark": "🥷",
+   "who": "ask",
+   "wrong": "Only its builder has attacked it.",
+   "better": "A company will ask who else looked.",
+   "test": "Their written report lists every attempt and what happened, with every finding a card here.",
+   "done": null,
+   "size": 3,
+   "ghost": [
+    [
+     "How will the report tell 'it held' from 'nobody tried'?",
+     "It must be asked for."
+    ]
+   ]
+  },
+  {
+   "id": "first-python",
+   "name": "Twenty Seconds of Nothing",
+   "mark": "🐌",
+   "who": "now",
+   "wrong": "The first Python command typed in a new browser fetches 272 small files, one after another.",
+   "better": "The terminal feels alive.",
+   "test": "In a new browser on the live page, a Python command typed the moment it is ready answers in under 8 seconds.",
+   "done": null,
+   "size": 3,
+   "ghost": [
+    [
+     "Is it measured for somebody who types at once?",
+     "It wasn't said."
+    ]
+   ]
+  },
+  {
+   "id": "one-site",
+   "name": "Yes to One, Not to All",
+   "mark": "🚪",
+   "who": "now",
+   "wrong": "A site allowed for one agent is allowed for every agent.",
+   "better": "A yes means what the person thought it meant.",
+   "test": "Allow a site for one agent: a second agent is asked again, also when it claims to be the first.",
+   "done": null,
+   "size": 3,
+   "ghost": [
+    [
+     "Can an agent give another's name?",
+     "It must not be the one to say."
+    ]
+   ]
+  },
+  {
+   "id": "signed",
+   "name": "Signed, or It Doesn't Start",
+   "mark": "✍️",
+   "who": "later",
+   "wrong": "Whoever can change the web page can change everyone's Brainstem.",
+   "better": "Trust in a release, not in an account.",
+   "test": "A page changed by one letter is refused.",
+   "done": null,
+   "size": 4,
+   "ghost": [
+    [
+     "Whoever can change the page can also remove the check.",
+     "Right."
+    ]
+   ]
+  },
+  {
+   "id": "models",
+   "name": "Any Mind You Like",
+   "mark": "🔌",
+   "who": "later",
+   "wrong": "It thinks only through GitHub Copilot.",
+   "better": "No single company can switch it off.",
+   "test": "The same chat works with a second provider and nothing goes to GitHub.",
+   "done": null,
+   "size": 5,
+   "ghost": [
+    [
+     "Is the new key a second secret, saved in the open?",
+     "It would be."
+    ]
+   ]
+  },
+  {
+   "id": "merge",
+   "name": "Two Laptops, One Memory",
+   "mark": "🔀",
+   "who": "later",
+   "wrong": "Opening a copy on a second device replaces what was there.",
+   "better": "One AI, wherever you open it.",
+   "test": "Add one on each side and delete one: the two are there and the deleted one is not.",
+   "done": null,
+   "size": 5,
+   "ghost": [
+    [
+     "Does joining bring back a memory that was deleted?",
+     "It would."
+    ]
+   ]
+  }
+ ],
+ "names": {
+  "h-next": "What Now?",
+  "h-since": "What Changed?",
+  "h-goal": "His Own Words",
+  "h-heard": "Somebody Said It",
+  "h-grail": "Is It Still the Grail?",
+  "h-live": "Is It Live?",
+  "h-wake": "Does It Wake?",
+  "h-waiting": "Who Is Waiting?",
+  "h-red": "See It Fail First",
+  "h-look": "Look With Your Own Eyes",
+  "h-doubt": "Ghost's Question",
+  "h-around": "Around It, Never In It",
+  "h-attack": "Send In the Thief",
+  "h-slice": "One Small Part",
+  "h-forty": "Forty Strangers",
+  "h-relay": "The Blind Relay",
+  "h-clicks": "Every Click",
+  "h-file": "One File, No Server",
+  "h-out": "It Is Out",
+  "h-worked": "Did It Really Work?",
+  "s-ping": "Ping",
+  "s-recall": "Recall",
+  "m-look-up": "The Look-Up Line",
+  "s-remember": "Remember",
+  "s-logs": "Log Detective",
+  "m-two-strikes": "Two Strikes",
+  "m-contract": "The Contract",
+  "s-workbench": "Workbench",
+  "m-undo": "Decide, and Keep the Undo",
+  "s-judge": "Regression Judge",
+  "s-receipts": "Work Receipts",
+  "s-lock": "Prototype Lock"
+ },
+ "changes": [],
+ "games": []
+}

@@ -33,7 +33,12 @@ button:hover{border-color:var(--line)}button.main{background:var(--blue);color:#
 button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:min(440px,92vw);padding:20px}
 dialog::backdrop{background:#000a}dialog p{margin:0 0 16px}dialog div{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-dialog input,dialog textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:0 0 10px}dialog textarea{font-size:13px;resize:vertical}#help{width:min(640px,92vw);max-width:none}dialog b{display:block;color:var(--red);font-weight:400;min-height:1.5em}
+dialog input,dialog textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:0 0 10px}dialog textarea{font-size:13px;resize:vertical}#help{width:min(640px,92vw);max-width:none}dialog code{display:block;padding:14px;margin:0 0 16px;background:var(--bg);border-radius:6px;font-size:16px;text-align:center;user-select:all}
+dialog.wide{width:min(680px,94vw);max-width:none;max-height:86dvh;overflow:auto}dialog h2{margin:0 0 10px;font-size:19px}dialog h3{margin:18px 0 8px;font-size:14px;color:var(--dim);font-weight:600}
+dialog .close{float:right;font-size:20px;line-height:1;padding:4px 10px}dialog .row{justify-content:flex-start}dialog .row button,dialog li button{border-color:var(--line)}dialog .row .main{border-color:transparent}
+dialog ul{list-style:none;margin:0;padding:0}dialog li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}dialog li span{flex:1;overflow-wrap:anywhere}dialog li small{color:var(--dim)}
+.scroll{overflow:auto;max-height:52dvh;margin-bottom:14px;justify-content:flex-start!important}table{border-collapse:collapse;width:100%;font-size:13px}th{color:var(--dim);font-weight:500}th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line)}td:nth-child(2){overflow-wrap:anywhere}td.no{color:var(--red)}
+dialog b{display:block;color:var(--red);font-weight:400;min-height:1.5em}
 @media(max-width:560px){#note{flex-basis:100%}footer{justify-content:space-between}button{padding:4px 6px}}
 [hidden]{display:none!important}
 </style>
@@ -47,17 +52,23 @@ dialog input,dialog textarea{width:100%;font:inherit;color:var(--ink);background
 <footer hidden>
   <span id="note" role="status">Ready</span>
   <button id="b-term" aria-expanded="false">Terminal</button>
+  <button id="b-agents">Agents</button>
+  <button id="b-backups">Backups</button>
+  <button id="b-log">Activity</button>
   <button id="b-lock">Add a lock</button>
-  <button id="b-unlock" hidden>Take lock off</button>
-  <button id="b-keep">Keep a copy</button>
-  <button id="b-load">Load a copy</button>
-  <button id="b-over">Start over</button>
   <a id="b-file" href="brainstem.html" download>Get it as one file</a>
   <input id="file" type="file" accept=".brainstem" hidden>
 </footer>
 <dialog id="ask"><p></p><div></div></dialog>
 <dialog id="secret"><form><p></p><input type="password" aria-label="Passphrase" placeholder="Passphrase"><input type="password" aria-label="Passphrase again" placeholder="Again" autocomplete="new-password"><b role="alert"></b><div><button type="button">Cancel</button><button class="main">Continue</button></div></form></dialog>
-<dialog id="help"><p>This opens a <strong>public</strong> GitHub page with the text below filled in. Read it and take out anything private first.</p><input aria-label="Title"><textarea aria-label="Report" rows="12" spellcheck="false"></textarea><div><button>Cancel</button><button class="main">Open on GitHub</button></div></dialog>
+<dialog id="help"><p>This opens a <strong>public</strong> GitHub page with the text below filled in. Read it and take out anything private first.</p><p class="quiet" hidden>Nothing has been sent. Copy this text and give it to whoever is helping you. Read it first and take out anything private.</p><input aria-label="Title"><textarea aria-label="Report" rows="12" spellcheck="false"></textarea><div><button>Close</button><button>Copy</button><button class="main">Open on GitHub</button></div></dialog>
+<dialog id="code"><p><strong>Your recovery key.</strong> If you forget your passphrase, this opens the lock. It is shown once and kept nowhere, so save it somewhere other than this computer.</p><code></code><div><button>Copy</button><button>Save as a file</button><button class="main">I have kept it</button></div></dialog>
+<dialog id="backups" class="wide"><button class="close" aria-label="Close">×</button><h2>Backups</h2>
+  <p id="folder-line"></p><div class="row"><button id="b-folder" class="main">Choose a folder</button><button id="b-nofolder" hidden>Stop</button></div>
+  <h3>Earlier versions</h3><ul id="versions"></ul>
+  <h3>Move it</h3><div class="row"><button id="b-keep">Save a copy</button><button id="b-load">Open a copy</button><button id="b-unlock" hidden>Take the lock off</button><button id="b-over">Start over</button></div></dialog>
+<dialog id="agents" class="wide"><button class="close" aria-label="Close">×</button><h2>Agents</h2><p>An added agent runs in a box: it can’t see your memories, your sign-in or other agents. Trust one only if it should.</p><ul></ul></dialog>
+<dialog id="activity" class="wide"><button class="close" aria-label="Close">×</button><h2>Activity</h2><p>Everything that left this tab, or tried to, newest first. This list stays in this browser.</p><div class="scroll"><table><thead><tr><th>When</th><th>Where</th><th>What for</th><th>Size</th><th></th></tr></thead><tbody></tbody></table></div><div><button id="b-log-save">Save as a file</button></div></dialog>
 <script src="libv86.js"></script>
 <script type="module" src="app.js"></script>
 </body>

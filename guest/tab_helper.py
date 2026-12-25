@@ -8,7 +8,7 @@ import fcntl, hashlib, http.client, io, json, os, posixpath, socket, struct, tar
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 CARD, TAB = "192.168.86.100", "192.168.86.1"
-HOME, OLD_HOME = "/home/brainstem", "root/"
+HOME, BOXES, OLD_HOME = "/home/brainstem", "/home/agents", "root/"
 APP = HOME + "/.brainstem/src/rapp_brainstem"
 USER = 1000
 SKIP = {"__pycache__", ".cache", ".ash_history", ".bash_history", ".copilot_session", ".copilot_pending"}
@@ -50,7 +50,7 @@ def relay():
 
 def scan():
     seen = {}
-    for folder, dirs, files in os.walk(HOME):
+    for folder, dirs, files in (step for top in (HOME, BOXES) for step in os.walk(top)):
         dirs[:] = [d for d in dirs if d not in SKIP]
         for name in files:
             path = os.path.join(folder, name)
@@ -77,7 +77,7 @@ def place(name):
     if name.startswith(OLD_HOME):
         name = HOME[1:] + "/" + name[len(OLD_HOME):]
     path = posixpath.normpath("/" + name)
-    return path if path.startswith(HOME + "/") and path not in core and not SKIP & set(path.split("/")) else None
+    return path if path.startswith((HOME + "/", BOXES + "/")) and path not in core and not SKIP & set(path.split("/")) else None
 
 
 def restore(raw, standin):
@@ -105,7 +105,7 @@ def restore(raw, standin):
                 os.mkdir(d, 0o700); os.chown(d, USER, USER)
             with open(path, "wb") as f:
                 f.write(data)
-            os.chown(path, USER, USER); os.chmod(path, 0o600 | (m.mode & 0o144))
+            os.chown(path, USER, USER); os.chmod(path, 0o600 | (m.mode & 0o100))
             os.utime(path, ns=(int(float(m.pax_headers.get("mtime", m.mtime)) * 1e9),) * 2); put += 1
         for p in gone:
             path = place(str(p).lstrip("/"))
@@ -149,6 +149,10 @@ class Door(BaseHTTPRequestHandler):
                 fcntl.ioctl(f, 0x40085203, struct.pack("ii", len(seed) * 8, len(seed)) + seed)   # RNDADDENTROPY
                 fcntl.ioctl(f, 0x5207)                                                             # RNDRESEEDCRNG
             return self.reply(200)
+        if self.path == "/trust":                      # the agents you chose to trust, by the hash of their contents
+            with open("/run/trusted.new", "w") as f:
+                json.dump([str(s) for s in json.loads(self.body())], f)
+            os.chmod("/run/trusted.new", 0o644); os.replace("/run/trusted.new", "/run/trusted"); return self.reply(200)
         if self.path == "/restore":
             put, real = restore(self.body(), json.loads(self.headers["X-Standin"]))
             model = None
@@ -173,7 +177,8 @@ class Door(BaseHTTPRequestHandler):
                 info = tarfile.TarInfo("gone.json"); data = json.dumps(gone).encode(); info.size = len(data)
                 t.addfile(info, io.BytesIO(data))
                 for p in changed:
-                    try: t.add(p, recursive=False)
+                    try:
+                        if os.path.realpath(p) == p: t.add(p, recursive=False)
                     except OSError: pass
             return self.reply(200, buf.getvalue(), X_Mark=mark)
         self.reply(200, b"ok") if self.path == "/" else self.reply(404)

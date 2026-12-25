@@ -126,13 +126,14 @@ def main():
     app = APP_ROOT + "rapp_brainstem"
     for name in ("home/brainstem", app + "/soul.md", *(f"{app}/agents/{a}_agent.py" for a in ("context_memory", "manage_memory", "hacker_news"))):
         files[name][0].uid = files[name][0].gid = 1000
-    files["home/brainstem"][0].mode = 0o755
+    files["home/brainstem"][0].mode = 0o700              # added agents run as other users and cannot look in here
     for name in (app, app + "/agents"):
-        files[name][0].mode = 0o1777                 # sticky: anyone may add files, only the owner may replace one
+        files[name][0].gid, files[name][0].mode = 1000, 0o1775      # sticky: the Brainstem may add files, only the owner may replace one
     (SITE / "page.html").write_bytes(files[app + "/index.html"][1])
 
     put(f"{site}/sitecustomize.py", (HERE / "guest/sitecustomize.py").read_bytes())
     put("usr/lib/run_brainstem.py", (HERE / "guest/run_brainstem.py").read_bytes())
+    put("usr/lib/agent_box.py", (HERE / "guest/agent_box.py").read_bytes())
     put("usr/lib/tab_helper.py", (HERE / "guest/tab_helper.py").read_bytes())
     put("sbin/start-tab", (HERE / "guest/start-tab").read_bytes(), 0o755)
     put("etc/hostname", "brainstem\n"); put("etc/resolv.conf", "nameserver 192.168.86.1\n")

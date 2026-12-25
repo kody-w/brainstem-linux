@@ -11,7 +11,8 @@
   const local = u => { const s = String(u); if (/^\/(?!\/)/.test(s)) return s; const m = s.match(/^https?:\/\/(?:127\.0\.0\.1|localhost):7071(\/.*)?$/i); return m ? (m[1] || '/') : null; };
   window.fetch = async (input, init) => {
     const path = local(input instanceof Request ? input.url : input);
-    if (path === null) return real(input, init);
+    const url = input instanceof Request ? input.url : String(input);
+    if (path === null && !/^https?:/i.test(url)) return real(input, init);           // blob: and data: stay inside this frame
     const r = input instanceof Request ? new Request(input, init) : new Request('https://machine.invalid/', init);
     const body = /^(GET|HEAD)$/.test(r.method) ? null : new Uint8Array(await r.arrayBuffer());
     const { port1, port2 } = new MessageChannel();
@@ -29,7 +30,7 @@
         else if (m.end) { try { out?.close(); } catch (_) {} port1.close(); }
         else if (m.error) { const e = new TypeError(m.error); if (out) { try { out.error(e); } catch (_) {} } else reject(e); port1.close(); }
       };
-      top.postMessage({ tab: 'fetch', path, method: r.method, headers: [...r.headers], body }, '*', [port2]);
+      top.postMessage({ tab: path === null ? 'web' : 'fetch', path, url, method: r.method, headers: [...r.headers], body }, '*', [port2]);
     });
   };
 
@@ -39,6 +40,11 @@
     const path = local(this.getAttribute('action') || ''); if (path === null) return submit.call(this);
     top.postMessage({ tab: 'help', path, body: new URLSearchParams(new FormData(this)).toString() }, '*');
   };
+
+  // Anything that leaves by itself goes through the tab. A link leaves because somebody pressed it, and is listed too.
+  delete window.RTCPeerConnection; delete window.webkitRTCPeerConnection;
+  document.addEventListener('click', e => { const a = e.target.closest?.('a[href]'); if (a && /^https?:/i.test(a.href)) top.postMessage({ tab: 'link', url: a.href }, '*'); }, true);
+  let told = 0; for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (Date.now() - told > 3000) { told = Date.now(); top.postMessage({ tab: 'active' }, '*'); } }, true);
 
   const open = window.open.bind(window);
   window.open = (url, ...rest) => {

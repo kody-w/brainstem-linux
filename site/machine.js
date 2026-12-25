@@ -85,9 +85,12 @@ export class Machine {
       vault.changed();
     }
     if (got.model) await this.request('/models/set', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: got.model }) });
-    this.mark = got.real ? '' : got.mark; delete got.real;      // a real token was in there: save again without it
+    this.mark = got.real ? '' : got.mark; got.held = !!got.real; delete got.real;      // a real token was in there: save again without it
     return got;
   }
+
+  // Which added agents may run as part of the Brainstem, by the hash of their contents. All others are boxed.
+  async trust(hashes) { if (!(await this.helper('/trust', { method: 'POST', body: JSON.stringify(hashes) })).ok) throw new Error('that could not be changed'); }
 
   // Everything changed since the machine was built, or null when nothing changed since the last save.
   async changes() {

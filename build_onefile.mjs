@@ -42,6 +42,6 @@ swap('<script src="libv86.js"></script>\n<script type="module" src="app.js"></sc
   data('v86.wasm', fs.readFileSync(S('v86.wasm'))), data('seabios.bin', fs.readFileSync(S('seabios.bin'))), data('vgabios.bin', fs.readFileSync(S('vgabios.bin'))),
   data('disk', Buffer.concat(blobs)), data('state', fs.readFileSync(S('state.bin.zst'))),
   `<script>${safe(read('libv86.js'))}</script>\n<script>${safe(loader)}</script>\n`,
-  `<script type="module">\nawait window.onefileReady;\n${['machine.js', 'guard.js', 'lock.js'].map(module).join('\n')}\n{\n${safe(read('app.js').replace(/^import .*\n/gm, ''))}\n}\n</script>\n`].join(''));
+  `<script type="module">\nawait window.onefileReady;\n${['machine.js', 'guard.js', 'lock.js', 'store.js'].map(module).join('\n')}\n{\n${safe(read('app.js').replace(/^import .*\n/gm, ''))}\n}\n</script>\n`].join(''));
 fs.writeFileSync(out, html);
 console.log(`${out}: ${(fs.statSync(out).size / 1e6).toFixed(1)} MB, one file${relay ? ', signs in through ' + relay : ', no relay set: sign-in needs one'}`);

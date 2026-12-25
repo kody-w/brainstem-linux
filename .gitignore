@@ -13,3 +13,5 @@ site/*.wasm
 site/*.bin
 site/brainstem.html
 site/page.html
+deck/before.json
+deck/game.json

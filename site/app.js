@@ -1,38 +1,19 @@
 import { Machine, sealedSignIn } from './machine.js';
 import { guard, helperSignIn, Vault } from './guard.js';
-import { openLock, isLocked, pack, unpack } from './lock.js';
+import { newLock, openLock, isLocked, pack, unpack, reread } from './lock.js';
+import { Store, Folder, same } from './store.js';
 const $ = id => document.getElementById(id), here = new URL('.', import.meta.url).href;
 // Where the parts come from: files next to this page, or, in the one-file version, the page itself.
 const parts = window.onefile || { url: n => here + n, disk: here + 'disk/', text: n => fetch(here + n, { cache: 'no-cache' }).then(r => r.text()) };
 const embedded = window.top !== window, note = (t, c = '') => { $('note').textContent = t; $('note').className = c; };
 
-// ── Small store in this browser: your changed files, and the chat page's own settings ──
-const db = new Promise((ok, no) => { const r = indexedDB.open('brainstem-tab', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-const kv = async (mode, fn) => { const t = (await db).transaction('kv', mode), r = fn(t.objectStore('kv')); return new Promise((ok, no) => { t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); };
-const raw = k => kv('readonly', s => s.get(k)).catch(() => undefined);
-
-// With a lock, every record is sealed before it is stored. Without one, the sign-in is never stored: it lasts as long as this tab.
-let lock = null, config = {}, vault = new Vault(), sites = [];
+// Without a lock, the sign-in is never stored: it lasts as long as this tab.
+const store = new Store(), folder = new Folder(store);
+let config = {}, vault = new Vault(), sites = [], trusted = [], log = [], logged = true;
 const session = { get: () => { try { return JSON.parse(sessionStorage.getItem('brainstem-vault')) || []; } catch (e) { return []; } }, set: v => { try { v ? sessionStorage.setItem('brainstem-vault', JSON.stringify(v)) : sessionStorage.removeItem('brainstem-vault'); } catch (e) {} } };
-const small = v => new TextEncoder().encode(JSON.stringify(v)), big = b => JSON.parse(new TextDecoder().decode(b));
-async function load(k) {
-  const v = await raw(k); if (!v) return v;
-  if (v.sealed) { if (!lock) throw new Error('locked'); const b = await lock.open(k, v.sealed); return k === 'files' ? { bytes: b } : big(b); }
-  return v;
-}
-const wrap = async (k, v) => lock ? { sealed: await lock.seal(k, k === 'files' ? v.bytes : small(v)) } : v;
-let line = Promise.resolve();                                 // writes go in order, so nothing unsealed can land after a lock is added
-const inLine = fn => { const r = line.then(fn); line = r.catch(() => {}); return r; };
-const store = (k, v) => inLine(async () => { const w = await wrap(k, v); return kv('readwrite', s => s.put(w, k)); });
-const keepVault = () => { if (stopped) return; if (lock) store('vault', vault.save()).catch(() => {}); else session.set(vault.save()); };
-const replaceAll = (next, { files, ui: u = {}, sites: list = [], vault: v = [] }) => inLine(async () => {   // everything in one step, so a failure leaves the old copy whole
-  const was = lock; if (files === 'same') files = (await load('files'))?.bytes; lock = next;
-  try {
-    const all = { ui: u, sites: list, ...(files && { files: { bytes: files } }), ...(next && { vault: v }) }, sealed = await Promise.all(Object.entries(all).map(async ([k, x]) => [k, await wrap(k, x)]));
-    await kv('readwrite', s => { s.clear(); for (const [k, x] of sealed) s.put(x, k); if (next) s.put({ salt: next.salt, rounds: next.rounds }, 'lock'); });
-    session.set(next ? null : v);
-  } catch (e) { lock = was; throw e; }
-});
+const keepVault = () => { if (stopped) return; if (store.lock) store.put('vault', vault.save()).catch(() => {}); else session.set(vault.save()); };
+const relock = async (next, change = {}) => { await store.reseal(next, { ui, sites, trusted, ...change, vault: next ? change.vault || vault.save() : null }); session.set(next ? null : change.vault || vault.save()); };
+const settings = () => ({ ui, sites, trusted, vault: vault.save() });
 
 let turn = Promise.resolve();                                // one question at a time
 const ask = (...q) => turn = turn.then(() => askNow(...q));
@@ -61,24 +42,34 @@ const secret = (text, { fresh = false, other = 'Cancel', wrong = '' } = {}) => t
 }));
 
 async function unlock() {
-  const kept = await raw('lock'); if (!kept) return;
+  const head = await store.raw('lock'); if (!head) return;
   for (let wrong = ''; ;) {
-    const words = await secret('This Brainstem is locked. Enter your passphrase.', { other: 'I forgot it', wrong });
-    if (words === null) { if (await ask('A forgotten passphrase can’t be recovered. You can erase this Brainstem and start a new one.', 'Erase and start over', 'Go back') === 'Erase and start over') { await kv('readwrite', s => s.clear()); session.set(null); return; } continue; }
-    const tried = await openLock(words, kept.salt, kept.rounds);
-    try { await tried.open('ui', (await raw('ui')).sealed); lock = tried; return; } catch (e) { wrong = 'That isn’t it. Try again.'; }
+    const words = await secret('This Brainstem is locked. Enter your passphrase, or your recovery key.', { other: 'I have neither', wrong });
+    if (words === null) { if (await ask('Without either, nobody can open it. You can erase this Brainstem and start a new one, or open a copy you kept.', 'Erase and start over', 'Go back') === 'Erase and start over') { await store.erase(); session.set(null); return; } continue; }
+    try { const got = await openLock(head, words); await got.lock.open('ui', (await store.raw('ui')).sealed); store.lock = got.lock; return { words, door: got.door }; } catch (e) { wrong = 'That isn’t it. Try again.'; }
   }
 }
-async function newLock(other) {
-  const words = await secret('Choose a passphrase. Your memories, agents and sign-in will be unreadable without it, and nobody can reset it.', { fresh: true, other });
-  if (!words) return false;
-  await replaceAll(await openLock(words), { files: 'same', ui, sites, vault: vault.save() }); return true;
+// A new lock always comes with a new recovery key, and everything kept here is sealed again under it.
+async function addLock(text, other, words, change) {
+  words ??= await secret(text, { fresh: true, other }); if (!words) return false;
+  const { lock, code } = await newLock(words);
+  try { await relock(lock, change); } catch (e) { note('Could not add the lock, so nothing changed: ' + e.message, 'bad'); return false; }
+  await showCode(code); return true;
 }
+const CHOOSE = 'Your memories, agents and sign-in will be unreadable without it. Next you’ll get a recovery key, in case you forget it.';
+const showCode = code => turn = turn.then(() => new Promise(ok => {
+  const d = $('code'), [copy, file, done] = d.querySelectorAll('button'), box = d.querySelector('code'); box.textContent = code; copy.textContent = 'Copy';
+  copy.onclick = () => navigator.clipboard.writeText(code).then(() => { copy.textContent = 'Copied'; }, () => getSelection().selectAllChildren(box));
+  file.onclick = () => give(new Blob([`Recovery key for a Brainstem locked on ${today()}\n\n${code}\n\nIt opens the lock if the passphrase is forgotten. Keep it away from the computer the Brainstem is on.\n`]), 'brainstem-recovery-key.txt');
+  done.onclick = () => d.close(); d.onclose = () => { box.textContent = ''; ok(); }; d.showModal(); done.focus();
+}));
+const today = () => new Date().toLocaleDateString('sv');
+const give = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); };
 
 // Only one tab may save, or two tabs would overwrite each other.
 const saver = new Promise(ok => navigator.locks ? navigator.locks.request('brainstem-tab', { ifAvailable: true }, l => { ok(!!l); return l && new Promise(() => {}); }).catch(() => ok(true)) : ok(true));
 
-let m, ui = {}, saving = null, stopped = false;
+let m, ui = {}, saving = null, stopped = false, cleaned = false, shipped = new Set();
 async function download(build) {
   if (parts.state) return checked(await parts.state(), build);
   const url = here + 'state.bin.zst?v=' + build.state, cache = await caches.open('brainstem-tab').catch(() => null);
@@ -98,46 +89,53 @@ async function checked(blob, build) {
 
 async function start() {
   let build; [build, config] = (await Promise.all(['build.json', 'config.json'].map(parts.text))).map(JSON.parse);
+  shipped = new Set(build.shipped);
+  if (new URLSearchParams(location.search).has('company')) config = { lockAfterMinutes: 30, ...config, requirePassphrase: true, privateHelp: true };   // a link can only make it stricter
   if ($('b-file')) $('b-file').hidden = !config.relay;        // without a relay that file has no way to sign in
   const mine = saver.then(yes => { if (!yes) stopped = true; });
-  const [state] = await Promise.all([download(build), mine.then(unlock)]);
-  vault = new Vault((lock ? await load('vault') : session.get()) || []); vault.changed = keepVault; sites = (await load('sites')) || [];
+  const [state, opened] = await Promise.all([download(build), mine.then(unlock)]);
+  vault = new Vault((store.lock ? await store.load('vault') : session.get()) || []);
+  [ui, sites, trusted, log] = await Promise.all([['ui', {}], ['sites', []], ['trusted', []], ['log', []]].map(async ([k, none]) => (await store.load(k)) || none));
+  if (!stopped && opened?.door === 'recovery') await addLock('Choose a new passphrase. ' + CHOOSE + ' The old one, and the key you just used, will stop working here. Copies you made before still open with them.', '');
+  if (!stopped && opened?.door === 'old') await addLock('', '', opened.words);
+  vault.changed = keepVault;
   $('step').textContent = 'Starting it…';
   const make = async opts => new Machine(window.V86, { wasm_path: parts.url('v86.wasm'), bios: { url: parts.url('seabios.bin') }, vga_bios: { url: parts.url('vgabios.bin') },
     filesystem: { baseurl: parts.disk, basefs: parts.url('fs.json') }, initial_state: { buffer: await state.arrayBuffer() } }, opts);
   const signIn = config.relay ? sealedSignIn(() => make({ relay: config.relay, fetch: async () => new Response('', { status: 403 }) })) : helperSignIn;
-  m = await make({ fetch: guard({ vault, signIn, ask: askSite, policy: { ...config, sites: [...(config.sites || []), ...(config.askAboutOtherSites === false ? [] : sites)] } }) });
+  m = await make({ fetch: guard({ vault, signIn, signInBy: config.relay ? 'github.com' : 'rapp-auth.kwildfeuer.workers.dev', log: record, ask: askSite, policy: { ...config, sites: [...(config.sites || []), ...(config.askAboutOtherSites === false ? [] : sites)] } }) });
   await m.ready; await m.wake();
-  const files = await load('files'); ui = (await load('ui')) || {};
+  const files = await store.load('files');
   if (files) {
-    try { await m.restore(files.bytes, vault); }
+    try { cleaned = (await m.restore(files.bytes, vault)).held; }
     catch (e) {
       stopped = true;                                          // never save over a copy we could not read
-      ask('Your saved Brainstem could not be opened, so this is a fresh one. The saved copy is untouched. Use Keep a copy before starting over.', 'OK');
+      ask('Your saved Brainstem could not be opened, so this is a fresh one. The saved copy is untouched. Save a copy of it, in Backups, before starting over.', 'OK');
     }
   }
+  await m.trust(trusted.map(t => t.sha));
   await show();
   $('splash').hidden = true; document.querySelector('footer').hidden = false;
   if (!await saver) { note('Already open in another tab, so this one won’t be saved', 'bad'); }
-  else if (!stopped) note((files ? 'Welcome back. ' : 'Running on Linux in this tab. ') + (lock ? 'Everything saves itself, locked.' : 'Memories and agents save themselves.'));
-  if (config.requirePassphrase && !lock && !stopped) await newLock('');
-  lockLabel(); if (!m.mark) save();
+  else if (!stopped) note((files ? 'Welcome back. ' : 'Running on Linux in this tab. ') + (store.lock ? 'Everything saves itself, locked.' : 'Memories and agents save themselves.'));
+  if (config.requirePassphrase && !store.lock && !stopped) await addLock('Choose a passphrase. ' + CHOOSE, '');
+  await labels(); if (!m.mark) save(); else backup();
   setInterval(() => document.hidden || save(), 20000);
+  if (config.lockAfterMinutes) setInterval(async () => { if (store.lock && !stopped && !busy && Date.now() - used > config.lockAfterMinutes * 60000) { used = Infinity; await save(); location.reload(); } }, 1000);
   addEventListener('visibilitychange', () => document.hidden && save());
   document.documentElement.dataset.ready = '1'; tellHost({ ready: true });
 }
 
 async function askSite(host, how) {
   const a = await ask(`Something in your Brainstem wants to contact ${host}. ${how === 'read' ? 'It says it only wants to read, but what it asks for could carry your memories.' : 'It wants to send something there, which could include your memories.'}`, 'Block', 'Always allow', 'Allow for now');
-  if (a === 'Always allow') { sites.push(host); if (!stopped) store('sites', sites).catch(() => {}); return 'always'; }
+  if (a === 'Always allow') { sites.push(host); if (!stopped) store.put('sites', sites).catch(() => {}); return 'always'; }
   return a === 'Allow for now' ? 'once' : 'no';
 }
 
 // The chat page comes from this site, not from the machine, so nothing running in there can alter it.
 async function show() {
   const [page, shim] = await Promise.all(['page.html', 'shim.js'].map(parts.text));
-  const listOnly = config.askAboutOtherSites === false, may = listOnly ? (config.sites || []).map(s => 'https://' + s) : ['https://raw.githubusercontent.com/kody-w/RAR/', 'https://cdn.jsdelivr.net/gh/kody-w/', 'https://api.elevenlabs.io', 'https://*.tts.speech.microsoft.com'];
-  const rules = `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src ${may.join(' ') || "'none'"}; form-action 'none'; base-uri 'none'`;
+  const rules = `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src blob: data:; form-action 'none'; base-uri 'none'`;
   const first = JSON.stringify({ storage: ui }).replace(/</g, '\\u003c');
   const shown = new Promise(ok => $('chat').addEventListener('load', ok, { once: true }));
   $('chat').srcdoc = page.replace(/<head[^>]*>/i, h => `${h}<meta http-equiv="Content-Security-Policy" content="${rules}"><script>window.__tab=${first};\n${shim}<\/script>`);
@@ -149,27 +147,53 @@ function save() {
   return saving ??= (async () => {
     try {
       const c = await m.changes();
-      if (c) { note('Saving…', 'busy'); await store('files', { bytes: c.bytes, at: Date.now() }); c.done(); navigator.storage?.persist?.(); note('Saved in this browser'); }
+      if (c) { note('Saving…', 'busy'); await store.save(c.bytes, cleaned); cleaned = false; c.done(); navigator.storage?.persist?.(); note('Saved in this browser'); }
+      if (!logged) { logged = true; await store.put('log', log); }
+      if (c) await backup();
     } catch (e) { note('Could not save: ' + e.message, 'bad'); }
     saving = null;
   })();
 }
+async function backup(force) {
+  try { await folder.copy({ force, isLocked, locked: !!store.lock, make: async b => store.lock ? pack(store.lock, settings(), b) : new Blob([b]), whole: async (got, b) => same(store.lock ? (await reread(store.lock, got)).files : got, b) }); }
+  catch (e) { note('Could not write to your backup folder: ' + e.message, 'bad'); }
+  await labels();
+}
+
+// ── What left the tab ──
+function record(e) { log.push(e); if (log.length > 500) log = log.slice(-400); logged = false; if ($('activity').open) activity(); }
+// The chat page's own requests: the agent catalogue, and a voice if the person set one up. Nothing else.
+const PAGE = [/^https:\/\/raw\.githubusercontent\.com\/kody-w\/RAR\//, /^https:\/\/cdn\.jsdelivr\.net\/gh\/kody-w\//, /^https:\/\/api\.elevenlabs\.io\//, /^https:\/\/[a-z0-9-]+\.tts\.speech\.microsoft\.com\//];
+async function web({ url, method, headers, body, signal }) {
+  const site = new URL(url).hostname, listed = (config.sites || []).includes(site), e = { at: Date.now(), site, what: 'The chat page', bytes: body?.length || 0, result: 'Blocked' };
+  try {
+    if (!listed && (config.askAboutOtherSites === false || !PAGE.some(p => p.test(url)))) throw new Error(site + ' is not allowed');
+    e.result = 'Failed'; const r = await fetch(url, { method, headers, body, signal, credentials: 'omit' }); e.result = 'Sent'; return r;
+  } finally { record(e); }
+}
+
+let used = Date.now(), busy = 0; for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { used = Date.now(); }, true);
 let soon; const saveSoon = () => { clearTimeout(soon); soon = setTimeout(save, 800); };
 
 // ── The chat page's requests ──
 addEventListener('message', async e => {
   if (e.source !== $('chat').contentWindow || !e.data) return;
-  if (e.data.tab === 'storage') { ui = e.data.all; if (!stopped) store('ui', ui).catch(() => {}); return; }
+  if (e.data.tab === 'storage') { ui = e.data.all; if (!stopped) store.put('ui', ui).catch(() => {}); return; }
+  if (e.data.tab === 'active') { used = Date.now(); return; }
+  if (e.data.tab === 'link') { record({ at: Date.now(), site: new URL(e.data.url).hostname, what: 'A link you pressed', bytes: 0, result: 'Sent' }); return; }
   if (e.data.tab === 'help') return help(e.data);
-  if (e.data.tab !== 'fetch') return;
-  if (/^\/login\/switch\b/.test(e.data.path)) vault.clear();
+  if (e.data.tab !== 'fetch' && e.data.tab !== 'web') return;
+  const inside = e.data.tab === 'fetch'; if (inside && /^\/login\/switch\b/.test(e.data.path)) vault.clear();
+  if (inside && e.data.method !== 'GET' && !/^\/login/.test(e.data.path)) { used = Date.now(); busy++; }
   const port = e.ports[0], stop = new AbortController(); port.onmessage = () => stop.abort();
   try {
-    const r = await m.request(e.data.path, { method: e.data.method, headers: Object.fromEntries(e.data.headers), body: e.data.body, signal: stop.signal });
+    const o = { method: e.data.method, headers: Object.fromEntries(e.data.headers), body: e.data.body, signal: stop.signal }, r = await (inside ? m.request(e.data.path, o) : web({ url: e.data.url, ...o }));
     port.postMessage({ head: { status: r.status, headers: [...r.headers] } });
     if (r.body) for (const reader = r.body.getReader(); ;) { const { done, value } = await reader.read(); if (done) break; port.postMessage({ chunk: value }); }
     port.postMessage({ end: true });
   } catch (err) { port.postMessage({ error: err.message }); }
+  if (!inside) return;
+  if (e.data.method !== 'GET' && !/^\/login/.test(e.data.path)) { used = Date.now(); busy--; }
   if (e.data.method !== 'GET' || /^\/login/.test(e.data.path)) saveSoon();
 });
 
@@ -178,9 +202,11 @@ async function help({ path, body }) {
   try {
     const r = await m.request(path, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body }), to = new URL(r.headers.get('location'));
     if (to.origin !== 'https://github.com' || !/^\/[^/]+\/[^/]+\/issues\/new$/.test(to.pathname)) throw new Error('unexpected address');
-    const d = $('help'), title = d.querySelector('input'), text = d.querySelector('textarea'), [no, go] = d.querySelectorAll('button');
+    const d = $('help'), title = d.querySelector('input'), text = d.querySelector('textarea'), [no, copy, go] = d.querySelectorAll('button');
     title.value = to.searchParams.get('title') || ''; text.value = to.searchParams.get('body') || '';
+    const [open, quiet] = d.querySelectorAll('p'); go.hidden = open.hidden = !!config.privateHelp; quiet.hidden = !config.privateHelp; copy.textContent = 'Copy';
     no.onclick = () => d.close();
+    copy.onclick = () => navigator.clipboard.writeText(title.value + '\n\n' + text.value).then(() => { copy.textContent = 'Copied'; }, () => text.select());
     go.onclick = () => { to.searchParams.set('title', title.value); to.searchParams.set('body', text.value); window.open(to.href, '_blank', 'noopener'); d.close(); };
     d.showModal();
   } catch (e) { note('The help report could not be prepared', 'bad'); }
@@ -222,43 +248,95 @@ $('b-term').onclick = async () => {
   }
   term.focus();
 };
-const today = () => new Date().toISOString().slice(0, 10);
+for (const d of document.querySelectorAll('dialog.wide')) d.querySelector('.close').onclick = () => d.close();
+const shut = () => document.querySelectorAll('dialog.wide[open]').forEach(d => d.close());      // a question comes after the box it was asked in
+const el = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text }, more);
+const when = at => new Date(at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+async function labels() {
+  const { lock } = store, f = await folder.state().catch(() => ({ on: false })), can = 'showDirectoryPicker' in window && !embedded;
+  $('b-lock').textContent = lock ? 'Lock now' : 'Add a lock'; $('b-lock').hidden = stopped; $('b-unlock').hidden = !lock || stopped || !!config.requirePassphrase;
+  $('b-backups').textContent = f.paused ? 'Backups paused' : 'Backups'; $('b-folder').hidden = !can || stopped; $('b-nofolder').hidden = !f.on || stopped;
+  $('b-folder').textContent = f.paused ? 'Turn it back on' : f.on ? 'Choose another folder' : 'Choose a folder';
+  $('folder-line').textContent = f.paused ? `Backups to “${f.name}” have stopped until you allow it again.` : f.on ? `A copy goes to the folder “${f.name}” by itself.${f.at ? ` Last copy: ${when(f.at)}, read back and whole.` : ''}${lock ? '' : ' Anyone who can open that folder can read it, because there is no lock.'}`
+    : can ? 'Clearing this browser’s data erases your Brainstem. Pick a folder and a copy goes there by itself, for the last 30 days you used it.' : 'Clearing this browser’s data erases your Brainstem. This browser can’t write to a folder by itself, so save a copy now and then. Chrome and Edge can, in a tab of their own.';
+}
+$('b-backups').onclick = async () => {
+  await labels(); const list = $('versions'), all = stopped ? [] : await store.versions(); list.replaceChildren();
+  for (const v of all) { const li = el('li', ''), b = el('button', 'Go back'); b.onclick = () => goBack(v); li.append(el('span', when(v.at)), b); list.append(li); }
+  if (!all.length) list.append(el('li', 'None yet. They appear as you use it.')); $('backups').showModal();
+};
+async function goBack(v) {
+  shut(); if (await ask(`Go back to how it was on ${when(v.at)}? What you have now is kept as a version too, so you can return.`, 'Cancel', 'Go back to it') !== 'Go back to it') return;
+  await save(); stopped = true; await store.goBack(v.key); location.reload();
+}
+$('b-folder').onclick = async () => {
+  try { const f = await folder.state(); if (f.paused) { if (!await folder.resume()) return; } else await folder.choose(); } catch (e) { if (e.name !== 'AbortError') note('That folder can’t be used: ' + e.message, 'bad'); return; }
+  await save(); await backup(true);
+};
+$('b-nofolder').onclick = async () => { await folder.stop(); await labels(); };
 $('b-keep').onclick = async () => {
-  const c = stopped ? (await load('files').catch(() => null))?.bytes : await m.helper('/save?since=').then(async r => r.status === 200 ? new Uint8Array(await r.arrayBuffer()) : null);
+  shut(); const c = stopped ? (await store.load('files').catch(() => null))?.bytes : await m.helper('/save?since=').then(async r => r.status === 200 ? new Uint8Array(await r.arrayBuffer()) : null), { lock } = store;
   if (!c) return note('Nothing to copy yet');
-  if (await ask(lock ? 'This file holds your whole Brainstem: memory, agents and your GitHub sign-in. It only opens with your passphrase.' : 'This file holds your memory and agents, readable by anyone who has it. Your sign-in is left out.', 'Cancel', 'Save the file') !== 'Save the file') return;
-  const file = lock ? await pack(lock, { ui, sites, vault: vault.save() }, c) : new Blob([c]);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = `my-${today()}.brainstem`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  if (await ask(lock ? 'This file holds your whole Brainstem: memory, agents and your GitHub sign-in. It only opens with your passphrase or recovery key.' : 'This file holds your memory and agents, readable by anyone who has it. Your sign-in is left out.', 'Cancel', 'Save the file') !== 'Save the file') return;
+  give(lock ? await pack(lock, settings(), c) : new Blob([c]), `my-${today()}.brainstem`);
 };
 $('b-load').onclick = () => $('file').click();
 $('file').onchange = async () => {
-  const f = $('file').files[0]; $('file').value = ''; if (!f) return;
+  const f = $('file').files[0]; $('file').value = ''; if (!f) return; shut();
   if (!await saver) return note('Close the other Brainstem tab first', 'bad');
-  let bytes = new Uint8Array(await f.arrayBuffer()), got = null;
+  let bytes = new Uint8Array(await f.arrayBuffer()), got = null, words;
   if (isLocked(bytes)) {
     for (let wrong = ''; !got;) {
-      const words = await secret('That copy is locked. Enter the passphrase it was made with.', { wrong }); if (words === null) return;
+      words = await secret('That copy is locked. Enter its passphrase or recovery key.', { wrong }); if (words === null) return;
       try { got = await unpack(bytes, words); } catch (e) { wrong = 'That isn’t it, or the file is damaged.'; }
     }
     bytes = got.files;
   } else if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return note('That is not a Brainstem copy', 'bad');
-  if (await ask('Replace the Brainstem in this tab with the one in that file? Its agents run as part of your Brainstem, so only open a copy you trust.', 'Cancel', 'Replace') !== 'Replace') return;
-  await saving; stopped = true; await replaceAll(got ? got.lock : lock, { files: bytes, ...got?.info }); location.reload();
+  if (await ask('Replace the Brainstem in this tab with the one in that file? What you have now is kept as an earlier version. Agents you trusted in that copy stay trusted, so only open one you made.', 'Cancel', 'Replace') !== 'Replace') return;
+  await save(); stopped = true; const change = { files: { bytes, at: Date.now() }, ui: {}, sites: [], trusted: [], vault: [], ...got?.info };
+  if (got?.door === 'old') await addLock('', '', words, change); else await relock(got ? got.lock : store.lock, change);
+  location.reload();
 };
 $('b-over').onclick = async () => {
-  if (!await saver) return note('Close the other Brainstem tab first', 'bad');
-  if (await ask('Start over with a new Brainstem? This erases the memory, agents and sign-in saved in this browser.', 'Cancel', 'Erase and start over') !== 'Erase and start over') return;
-  await saving; stopped = true; session.set(null); await kv('readwrite', s => s.clear()); location.reload();
+  shut(); if (!await saver) return note('Close the other Brainstem tab first', 'bad');
+  if (await ask('Start over with a new Brainstem? This erases the memory, agents, earlier versions and sign-in in this browser. Copies in your backup folder stay.', 'Cancel', 'Erase and start over') !== 'Erase and start over') return;
+  await saving; stopped = true; session.set(null); await store.erase(); location.reload();
 };
-const lockLabel = () => { $('b-lock').textContent = lock ? 'Lock now' : 'Add a lock'; $('b-lock').hidden = stopped; $('b-unlock').hidden = !lock || stopped || !!config.requirePassphrase; };
 $('b-lock').onclick = async () => {
-  if (lock) { await save(); location.reload(); return; }
-  await save(); if (await newLock('Cancel')) { lockLabel(); note('Locked with your passphrase. You’ll be asked for it next time.'); }
+  if (store.lock) { await save(); location.reload(); return; }
+  await save(); if (await addLock('Choose a passphrase. ' + CHOOSE, 'Cancel')) { await backup(true); note('Locked with your passphrase. You’ll be asked for it next time.'); }
 };
 $('b-unlock').onclick = async () => {
-  if (await ask('Take the passphrase off? Your memories and agents will be saved unprotected in this browser, and you’ll sign in again each time.', 'Cancel', 'Take it off') !== 'Take it off') return;
-  await save(); await replaceAll(null, { files: 'same', ui, sites, vault: vault.save() }); lockLabel(); note('The passphrase is off');
+  shut(); if (await ask('Take the lock off? Your memories and agents will be saved unprotected in this browser, and you’ll sign in again each time.', 'Cancel', 'Take it off') !== 'Take it off') return;
+  await save(); await relock(null); await labels(); note('The passphrase is off');
 };
+
+// Agents: boxed unless trusted, and trust goes by the exact contents of the file.
+$('b-agents').onclick = async () => { await agents(); $('agents').showModal(); };
+async function agents() {
+  const list = $('agents').querySelector('ul'), all = (await (await m.request('/agents')).json()).files.filter(f => f.filename !== 'basic_agent.py').sort((a, b) => a.filename.localeCompare(b.filename)), rows = [];
+  for (const f of all) {
+    const src = await (await m.request('/agents/export/' + encodeURIComponent(f.filename))).arrayBuffer(), sha = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', src)), b => b.toString(16).padStart(2, '0')).join('');
+    const own = shipped.has(sha), yes = trusted.some(t => t.sha === sha), li = el('li', ''), name = el('span', f.agents.join(', ') || f.filename); name.append(document.createElement('br'), el('small', f.filename)); li.append(name, el('small', own ? 'Part of the Brainstem' : yes ? 'Trusted' : 'Boxed'));
+    if (!own && !stopped && (yes || config.allowTrust !== false)) {
+      const b = el('button', yes ? 'Box it' : 'Trust'); li.append(b);
+      b.onclick = async () => {
+        if (!yes) { shut(); const a = await ask(`Trust ${f.filename}? It will run as part of your Brainstem: it can read and change your memories and use Copilot as you. So can anything it downloads later. If the file changes, it goes back in its box.`, 'Cancel', 'Trust it'); $('agents').showModal(); if (a !== 'Trust it') return; }
+        trusted = trusted.filter(t => t.sha !== sha && t.file !== f.filename); if (!yes) trusted.push({ file: f.filename, sha }); await m.trust(trusted.map(t => t.sha)); await store.put('trusted', trusted); await agents();
+      };
+    }
+    rows.push(li);
+  }
+  list.replaceChildren(...rows);
+}
+
+// Activity
+const size = n => n ? n < 1000 ? n + ' B' : (n / 1000).toFixed(n < 10000 ? 1 : 0) + ' KB' : '';
+function activity() {
+  $('activity').querySelector('tbody').replaceChildren(...log.slice(-300).reverse().map(e => { const tr = document.createElement('tr'); tr.append(el('td', when(e.at)), el('td', e.site), el('td', e.what), el('td', size(e.bytes)), el('td', e.result, { className: e.result === 'Sent' ? '' : 'no' })); return tr; }));
+}
+$('b-log').onclick = () => { activity(); $('activity').showModal(); };
+$('b-log-save').onclick = () => give(new Blob([['when', 'where', 'what for', 'bytes', 'result'], ...log.map(e => [new Date(e.at).toISOString(), e.site, e.what, e.bytes, e.result])].map(r => r.map(x => `"${String(x).replaceAll('"', '""').replace(/^[=+@-]/, "'$&")}"`).join(',') + '\n')), `brainstem-activity-${today()}.csv`);
 
 $('retry').onclick = () => location.reload();
 start().catch(e => { console.error(e); $('step').textContent = 'It didn’t start: ' + e.message; $('retry').hidden = false; tellHost({ error: e.message }); });

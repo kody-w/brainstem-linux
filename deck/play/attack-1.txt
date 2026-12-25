@@ -1,0 +1,19 @@
+[box] Does an added agent's file run any of its own code when guarded_load() first opens it to learn its name, before the box exists, and does the hostile test attack at that moment as well as during a call?
+[versions] If storage fills up or the tab closes halfway through a save, can a version pair a new snapshot with an old disk, or lose the oldest good version before the new one is complete?
+[folder] If today's save is already bad, does the daily copy overwrite the only good one in the folder, given that reading it back only proves it was written correctly?
+[recovery] After the key is used, does the old key or old passphrase still open the earlier versions and the copies already in the backup folder, while the test tries only the current save?
+[activity] What leaves the page without using window.fetch, such as images, sockets, workers, frames or links, and would the list look complete while missing it?
+[trust] If a trusted agent loads a second file or downloads code when it runs, and that part changes, does it stay trusted because its own file is still the same?
+[company] When the idle tab locks, are the key and the running machine really gone from the tab, or is the page only covered while everything stays readable underneath?
+[it-page] If the office filter answers with its own "blocked" page instead of refusing, does the check count that address as working?
+[relay] Who controls the Cloudflare account, and can they still read the sign-in on its way back? If so, the person in the middle has moved, not gone.
+[real-chat] What happens when a real sign-in expires or is refused in the middle of a chat, which one hello and one memory on a fresh sign-in would never show?
+[address] What happens to people who already have a Brainstem saved at the old address, since the browser won't carry that storage to the new one, and who clears the copy left on the shared address?
+[office] Was the browser fully closed and the laptop restarted before the next-day check, or could the memory still be there only because the tab stayed open?
+[outsider] How will the report separate "attacked and it held" from "never tried" or "the attack didn't run", so that a short list of findings isn't read as safety?
+[first-python] Is the 8 seconds measured for someone who types the moment the page is ready, while the quiet fetch is still running, or only after it has finished?
+[one-site] Who tells the tab which agent is asking, and can an agent give another's name, or get its answer when two ask at once?
+[signed] What protects people who open the normal web page, since whoever can change that page can also remove the check, and only the one-file version is said to check?
+[models] Does the new provider's key get every protection the GitHub sign-in has (the lock, the versions, the folder copy, the boxed agents), or is it a second secret saved in the open?
+[merge] If a memory was deleted or corrected on one laptop, does joining bring the old one back, given that the test only adds?
+[missing] No card looks at two tabs open on the same Brainstem, both saving, where the last one could silently erase the other's work. None looks at an existing save meeting a newly published release either, which is how The Old Disk happened. No card here is marked closed, so I treated all 18 as open and can't say what closed changes may have broken.
