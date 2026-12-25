@@ -86,6 +86,8 @@ class Door(BaseHTTPRequestHandler):
         if self.path == "/wake":
             m = json.loads(self.body())
             time.clock_settime(time.CLOCK_REALTIME, m["time"])
+            if m.get("sealed"):
+                open("/run/sealed", "w").close()
             seed = bytes.fromhex(m["seed"])
             with open("/dev/urandom", "wb") as f:
                 fcntl.ioctl(f, 0x40085203, struct.pack("ii", len(seed) * 8, len(seed)) + seed)   # RNDADDENTROPY

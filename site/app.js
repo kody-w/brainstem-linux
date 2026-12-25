@@ -1,5 +1,7 @@
 import { Machine } from './machine.js';
 const $ = id => document.getElementById(id), here = new URL('.', import.meta.url).href;
+// Where the parts come from: files next to this page, or, in the one-file version, the page itself.
+const parts = window.onefile || { url: n => here + n, disk: here + 'disk/', text: n => fetch(here + n, { cache: 'no-cache' }).then(r => r.text()) };
 const embedded = window.top !== window, note = (t, c = '') => { $('note').textContent = t; $('note').className = c; };
 
 // ── Small store in this browser: your changed files, and the chat page's own settings ──
@@ -16,10 +18,11 @@ function ask(text, ...choices) {                              // resolves with t
 }
 
 // Only one tab may save, or two tabs would overwrite each other.
-const saver = new Promise(ok => navigator.locks ? navigator.locks.request('brainstem-tab', { ifAvailable: true }, l => { ok(!!l); return l && new Promise(() => {}); }) : ok(true));
+const saver = new Promise(ok => navigator.locks ? navigator.locks.request('brainstem-tab', { ifAvailable: true }, l => { ok(!!l); return l && new Promise(() => {}); }).catch(() => ok(true)) : ok(true));
 
 let m, ui = {}, saving = null, stopped = false;
 async function download(build) {
+  if (parts.state) return parts.state();
   const url = here + 'state.bin.zst?v=' + build.state, cache = await caches.open('brainstem-tab').catch(() => null);
   let r = await cache?.match(url);
   if (!r) {
@@ -35,11 +38,12 @@ async function download(build) {
 }
 
 async function start() {
-  const build = await (await fetch(here + 'build.json', { cache: 'no-cache' })).json();
+  const [build, config] = (await Promise.all(['build.json', 'config.json'].map(parts.text))).map(JSON.parse);
+  if ($('b-file')) $('b-file').hidden = !config.relay;        // without a relay that file has no way to sign in
   const state = await download(build);
   $('step').textContent = 'Starting it…';
-  m = new Machine(window.V86, { wasm_path: here + 'v86.wasm', bios: { url: here + 'seabios.bin' }, vga_bios: { url: here + 'vgabios.bin' },
-    filesystem: { baseurl: here + 'disk/', basefs: here + 'fs.json' }, initial_state: { buffer: state } });
+  m = new Machine(window.V86, { wasm_path: parts.url('v86.wasm'), bios: { url: parts.url('seabios.bin') }, vga_bios: { url: parts.url('vgabios.bin') },
+    filesystem: { baseurl: parts.disk, basefs: parts.url('fs.json') }, initial_state: { buffer: state } }, { relay: config.relay });
   await m.ready; await m.wake();
   const files = await load('files'); ui = (await load('ui')) || {};
   if (files) {
@@ -59,7 +63,7 @@ async function start() {
 }
 
 async function show() {
-  const [page, shim] = await Promise.all([m.request('/').then(r => r.text()), fetch(here + 'shim.js').then(r => r.text())]);
+  const [page, shim] = await Promise.all([m.request('/').then(r => r.text()), parts.text('shim.js')]);
   const first = JSON.stringify({ storage: ui }).replace(/</g, '\\u003c');
   const shown = new Promise(ok => $('chat').addEventListener('load', ok, { once: true }));
   $('chat').srcdoc = page.replace(/<head[^>]*>/i, h => `${h}<script>window.__tab=${first};\n${shim}<\/script>`);
@@ -119,7 +123,7 @@ $('b-term').onclick = async () => {
   const box = $('terminal'); box.hidden = !box.hidden; $('b-term').setAttribute('aria-expanded', !box.hidden);
   if (box.hidden) return;
   if (!term) {
-    if (!window.Terminal) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = here + 'xterm.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    if (!window.Terminal) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = parts.url('xterm.js'); s.onload = ok; s.onerror = no; document.head.append(s); });
     term = new window.Terminal({ fontSize: 13, cursorBlink: true, theme: { background: '#000' } }); term.open(box);
     term.onData(d => m.vm.serial0_send(d));
     let bytes = []; m.vm.add_listener('serial0-output-byte', b => { if (!bytes.length) queueMicrotask(() => setTimeout(() => { term.write(new Uint8Array(bytes)); bytes = []; }, 0)); bytes.push(b); });

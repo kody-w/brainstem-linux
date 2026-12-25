@@ -11,7 +11,7 @@ CACHE, BUILD, SITE = HERE / "cache", HERE / "build", HERE / "site"
 ALPINE = "https://dl-cdn.alpinelinux.org/alpine/v3.25"
 MINIROOT = ("alpine-minirootfs-3.25.1-x86.tar.gz", "791a9ba30055c227a16aa05a0a21fc8c5c25c148861b0ce238c6082ca892d17e")
 PACKAGES = ["linux-virt", "python3", "python3-pyc", "py3-flask", "py3-flask-cors", "py3-requests", "py3-dotenv",
-            "py3-pycryptodomex", "py3-yaml", "py3-beautifulsoup4", "bash", "curl", "git", "ca-certificates-bundle"]
+            "py3-pycryptodomex", "py3-yaml", "py3-beautifulsoup4", "bash", "curl", "ca-certificates-bundle"]
 SKIP = {"initramfs-generator"}                     # we write our own
 PYZIPPER = "https://github.com/danifus/pyzipper/archive/refs/tags/v0.3.6.tar.gz"
 GRAIL = HERE / "grail"                             # a clone of kody-w/rapp-installer
@@ -162,8 +162,11 @@ def main():
         for n in nodes:
             if isinstance(n[-1], list): lengths(n[-1])
             elif n[3] & 0xF000 == 0xA000: n[1] = len(n[6].encode())
+            elif n[3] & 0xF000 == 0x8000 and n[1]: n[6] += '.zst'
     lengths(fs["fsroot"]); (SITE / "fs.json").write_text(json.dumps(fs, separators=(",", ":")))
     subprocess.run([sys.executable, tools / "copy-to-sha256.py", BUILD / "rootfs.tar", SITE / "disk"], check=True, stderr=subprocess.DEVNULL)
+    subprocess.run(["node", "-e", """const fs=require('fs'),z=require('zlib'),d=process.argv[1]+'/';
+for(const f of fs.readdirSync(d)){const b=fs.readFileSync(d+f);if(!b.length)continue;fs.writeFileSync(d+f+'.zst',z.zstdCompressSync(b,{params:{[z.constants.ZSTD_c_compressionLevel]:19},pledgedSrcSize:b.length}));fs.unlinkSync(d+f);}""", SITE / "disk"], check=True)
 
 
 if __name__ == "__main__":

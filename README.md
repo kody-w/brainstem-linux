@@ -23,10 +23,26 @@ It is not a lookalike. The page runs Alpine Linux in an emulator, and Linux runs
 
 A plain `<iframe src="https://kody-w.github.io/brainstem-linux/">` works too.
 
+## As one file
+
+`node build_onefile.mjs brainstem.html --relay wss://your-relay` packs everything, Linux included, into a single `.html` of about 62 MB. Double-click it: no server, no install, no other files, and nothing is fetched to start. Thinking still needs the network, because the model runs at GitHub.
+
+Browsers may let other local `.html` files read what this one saves, so keep to files you trust in the same browser. Mail filters often block large `.html` attachments; share it from a file site instead.
+
+## Signing in without trusting anyone in the middle
+
+GitHub's sign-in pages refuse calls from a browser tab, so something has to carry the connection. `relay/` does that blind: Linux in the tab makes the encrypted connection itself, all the way to GitHub, and checks GitHub's certificate. The relay passes ciphertext to `github.com` and nowhere else. It cannot read a token or pose as GitHub, whoever runs it.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/kody-w/brainstem-linux/tree/main/relay)
+
+Or run it on your own server: `workerd serve relay/local.capnp`. Put its `wss://` address in `site/config.json`. With no address set, the page uses an older helper that does see the token on its way back.
+
+`test_relay.mjs` checks this against the real GitHub: a code arrives, nothing readable crosses the relay, and a relay posing as GitHub is refused.
+
 ## Limits
 
 - A tab can only reach sites that accept requests from browsers. GitHub's API, Copilot, RAR and Hacker News do. Many others don't, and an agent that calls one gets a clear error.
-- For the same reason `git clone`, `pip install` and `curl https://…` don't work in the terminal. The installer's one-liner can't run there either; the files it would install are already in place.
+- For the same reason `pip install` and `curl https://…` don't work in the terminal, and there is no `git`. The installer's one-liner can't run there either; the files it would install are already in place.
 - It cannot reach your computer or local network, on purpose.
 - Agents that need desktop programs (Blender, a browser, Office) can't run here.
 
@@ -46,6 +62,7 @@ git clone --depth 1 https://github.com/copy/v86.git v86
 gh release download latest -R copy/v86 -D site -p libv86.js -p libv86.mjs -p v86.wasm
 cp v86/bios/seabios.bin v86/bios/vgabios.bin site/
 python3 build_disk.py && node build_snapshot.mjs && node test.mjs
+./publish.sh          # packs the one-file version when a relay is set, and updates the live site
 ```
 
 The built site is on the `gh-pages` branch. `test_page.mjs` runs the page in a real browser.

@@ -28,6 +28,7 @@ footer{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:4px 10
 #note::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:7px}
 #note.busy::before{background:var(--blue)}#note.bad::before{background:var(--red)}
 button{font:inherit;color:var(--ink);background:none;border:1px solid transparent;border-radius:6px;padding:4px 9px;cursor:pointer}
+footer a{color:var(--dim);padding:4px 9px}
 button:hover{border-color:var(--line)}button.main{background:var(--blue);color:#0d1117;font-weight:600}
 button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:min(440px,92vw);padding:20px}
@@ -48,6 +49,7 @@ dialog::backdrop{background:#000a}dialog p{margin:0 0 16px}dialog div{display:fl
   <button id="b-keep">Keep a copy</button>
   <button id="b-load">Load a copy</button>
   <button id="b-over">Start over</button>
+  <a id="b-file" href="brainstem.html" download>Get it as one file</a>
   <input id="file" type="file" accept=".brainstem" hidden>
 </footer>
 <dialog id="ask"><p></p><div></div></dialog>

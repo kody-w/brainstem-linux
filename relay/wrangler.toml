@@ -1,0 +1,13 @@
+name = "brainstem-relay"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Nothing is logged and nothing is stored.
+[observability]
+enabled = false
+
+# Connections a minute per address. A sign-in uses about 13 a minute, and a whole office can share one address.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 600, period = 60 }

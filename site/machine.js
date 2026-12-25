@@ -1,5 +1,5 @@
 // A real Linux machine running a real Brainstem, inside this page. Used by the page, the builder and the tests.
-const AUTH = 'https://rapp-auth.kwildfeuer.workers.dev';      // GitHub's sign-in pages refuse calls from a browser; this passes them on
+const AUTH = 'https://rapp-auth.kwildfeuer.workers.dev';      // the older sign-in helper, used only when no relay is set (see relay/)
 const enc = new TextEncoder(), dec = new TextDecoder();
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 
@@ -29,7 +29,8 @@ export async function outside(url, opts = {}) {
 }
 
 export class Machine {
-  constructor(V86, config, { fetch = outside } = {}) {
+  constructor(V86, config, { fetch = outside, relay = '' } = {}) {
+    this.relay = relay;
     this.vm = new V86({
       memory_size: 256 * 1024 * 1024, vga_memory_size: 2 * 1024 * 1024,
       cmdline: 'console=ttyS0 tsc=reliable mitigations=off random.trust_cpu=on init_on_free=1 quiet',
@@ -37,6 +38,7 @@ export class Machine {
       disable_keyboard: true, disable_mouse: true, disable_speaker: true, autostart: true, ...config });
     this.ready = new Promise(r => this.vm.add_listener('emulator-ready', () => {
       this.vm.network_adapter.fetch = (url, opts) => fetch(url, opts); r(); }));
+    this.vm.add_listener('tcp-connection', conn => { if (conn.sport === 443 && relay) tunnel(conn, relay); });
   }
 
   // One HTTP request into the machine. Resolves at the headers; the body streams.
@@ -94,7 +96,7 @@ export class Machine {
   // A resumed machine wakes with an old clock and everyone else's random numbers. Fix both before anything runs.
   async wake() {
     const seed = Array.from(crypto.getRandomValues(new Uint8Array(64)), b => b.toString(16).padStart(2, '0')).join('');
-    const r = await this.helper('/wake', { method: 'POST', body: JSON.stringify({ time: Date.now() / 1000, seed }) });
+    const r = await this.helper('/wake', { method: 'POST', body: JSON.stringify({ time: Date.now() / 1000, seed, sealed: !!this.relay }) });
     if (!r.ok) throw new Error('the machine did not wake up');
   }
 
@@ -114,6 +116,37 @@ export class Machine {
     const bytes = new Uint8Array(await r.arrayBuffer());
     return { bytes, done: () => { this.mark = r.headers.get('x-mark'); } };
   }
+}
+
+// Carry a connection the machine has already encrypted. Only github.com, and the relay goes nowhere else either.
+function tunnel(conn, relay) {
+  let held = new Uint8Array(), ws = null, over = false; const waiting = [];
+  const end = () => { if (over) return; over = true; try { conn.close(); } catch (e) {} try { ws?.close(); } catch (e) {} };
+  conn.on('data', data => {
+    data = new Uint8Array(data).slice(); if (over) return;
+    if (ws) return ws.readyState === 1 ? ws.send(data) : void waiting.push(data);
+    held = join(held, data);
+    if (held.length < 5 || held.length < 5 + (held[3] << 8 | held[4])) return held.length > 20000 && end();
+    if (serverName(held) !== 'github.com') return end();
+    waiting.push(held);
+    ws = new WebSocket(relay); ws.binaryType = 'arraybuffer';
+    ws.onopen = () => { for (const d of waiting.splice(0)) ws.send(d); };
+    ws.onmessage = e => over || conn.write(new Uint8Array(e.data));
+    ws.onclose = ws.onerror = end;
+  });
+  conn.on('shutdown', end); conn.on('close', end);
+  conn.accept();
+}
+
+// The site named in a TLS ClientHello.
+function serverName(b) {
+  try {
+    if (b[0] !== 22 || b[5] !== 1) return null;
+    const u16 = i => b[i] << 8 | b[i + 1];
+    let i = 43; i += 1 + b[i]; i += 2 + u16(i); i += 1 + b[i];
+    for (const end = i + 2 + u16(i), _ = i += 2; i + 4 <= end; i += 4 + u16(i + 2)) if (u16(i) === 0) return dec.decode(b.subarray(i + 9, i + 9 + u16(i + 7)));
+  } catch (e) {}
+  return null;
 }
 
 function join(a, b) { if (!a.length) return b; const c = new Uint8Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; }

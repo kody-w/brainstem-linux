@@ -11,3 +11,4 @@ site/state.bin.zst
 site/libv86.*
 site/*.wasm
 site/*.bin
+site/brainstem.html
