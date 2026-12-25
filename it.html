@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brainstem in a tab: for your IT team</title>
+<meta name="description" content="What runs, what leaves the browser, and a check of your own network.">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#1f2328;--dim:#59636e;--line:#d1d9e0;--blue:#0969da;--ok:#1a7f37;--no:#cf222e}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1117;--ink:#e6edf3;--dim:#8b949e;--line:#30363d;--blue:#58a6ff;--ok:#3fb950;--no:#f85149}}
+body{margin:0 auto;max-width:760px;padding:40px 20px 80px;background:var(--bg);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:30px;line-height:1.2;letter-spacing:-.02em;margin:0 0 8px}h2{font-size:20px;margin:40px 0 8px}p{margin:0 0 12px}a{color:var(--blue)}
+.dim{color:var(--dim)}ul{padding:0;list-style:none;margin:0}li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}li>span{flex:1}li small{display:block;color:var(--dim)}li b{font-weight:600;white-space:nowrap}.ok{color:var(--ok)}.no{color:var(--no)}
+button{font:inherit;font-weight:600;color:#fff;background:#0969da;border:0;border-radius:8px;padding:9px 18px;cursor:pointer;margin:4px 8px 14px 0}button:disabled{opacity:.6;cursor:default}button.plain{background:none;color:var(--blue);border:1px solid var(--line)}button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:500}code{font-size:.9em}[hidden]{display:none}
+</style>
+</head>
+<body>
+<h1>Brainstem in a tab, for your IT team</h1>
+<p class="dim">A personal AI that runs on a small Linux machine inside one browser tab. Nothing is installed, and no admin rights are needed.</p>
+
+<h2>Check this network</h2>
+<p>Press the button on a work laptop, on the work network. It asks each address one harmless question. No account is used and no result is sent anywhere.</p>
+<button id="check" disabled>Check</button><button id="copy" class="plain" hidden>Copy the result</button>
+<p id="line" role="status" class="dim"></p>
+<ul id="list"></ul>
+
+<h2>What leaves the browser</h2>
+<table>
+<tr><th>Goes to</th><th>What</th></tr>
+<tr><td>GitHub Copilot</td><td>The conversation, and the memories used to answer. This is where the thinking happens, under the person’s own Copilot license and your Copilot policies.</td></tr>
+<tr><td>GitHub</td><td>Signing in.</td></tr>
+<tr><td id="signin">The sign-in helper</td><td id="signin-what"></td></tr>
+<tr><td>The agent catalogue</td><td>Reading only, when someone browses for an agent.</td></tr>
+<tr><td>Any other site</td><td>Only after the person says yes to that site, or never, if you set a list.</td></tr>
+</table>
+<p>Memories, agents and settings stay in the browser’s own storage, and in a backup folder if the person picks one. Activity, at the bottom of the page, lists everything that left.</p>
+
+<h2>What an added agent can and can’t do</h2>
+<p>Each added agent runs in a box inside the Linux machine. It can’t see memories, the sign-in, other agents, the person’s computer or your network. It can use its own files, and a site someone has allowed. If a person chooses to trust an agent, it can read memories and use Copilot as them. You can switch that choice off.</p>
+
+<h2>Give it to testers</h2>
+<p>Send this link: <a id="work" href="./?company">the work link</a>. It asks for a passphrase first, encrypts everything it keeps, locks itself after 30 idle minutes, and never offers to post a help report in public.</p>
+<p>To set your own rules, host the files on an address of your own and edit <code>config.json</code>. <a href="https://github.com/kody-w/brainstem-linux#settings-for-a-company">The settings</a> cover allowed sites, passphrases, idle locking and trusted agents.</p>
+
+<h2>Know before you start</h2>
+<p>This is an early version. It signs in as GitHub’s own Copilot editor app and uses an address GitHub does not document, so GitHub could change or stop that. The settings guide the page; someone who can edit their own copy can change them. It has not been reviewed by an outside security team. There is no central management and no way for you to reset a passphrase, so ask people to keep their recovery key.</p>
+
+<script type="module">
+const list = document.getElementById('list'), line = document.getElementById('line'), copy = document.getElementById('copy'), here = new URL('.', location.href);
+const config = await fetch('config.json').then(r => r.json()).catch(() => ({}));
+document.getElementById('signin').textContent = config.relay ? 'The sign-in relay' : 'The sign-in helper';
+document.getElementById('signin-what').textContent = config.relay ? 'Carries the encrypted connection to GitHub. It cannot read it.' : 'Passes the sign-in to GitHub and back, and can see it on the way. A version that can’t is ready and will replace it.';
+// A filter may answer with its own page, so an answer only counts when it is the one that address gives.
+const get = async (url, good) => { const r = await fetch(url, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(12000) }); if (!await good(r)) throw new Error('answered by something else (' + r.status + ')'); };
+const copilot = r => r.status !== 407 && !/html/i.test(r.headers.get('content-type') || '');
+const socket = url => new Promise((ok, no) => { const w = new WebSocket(url), t = setTimeout(() => no(new Error('no answer')), 12000); w.onopen = () => { clearTimeout(t); w.close(); ok(); }; w.onerror = () => { clearTimeout(t); no(new Error('refused')); }; });
+const CHECKS = [
+  ['This browser', 'Runs the machine and encrypts what it keeps', async () => { if (typeof WebAssembly !== 'object' || !crypto.subtle || !indexedDB) throw new Error('something is switched off'); await new Promise((ok, no) => { const r = indexedDB.open('it-check'); r.onsuccess = () => { r.result.close(); indexedDB.deleteDatabase('it-check'); ok(); }; r.onerror = () => no(new Error('storage is switched off')); }); }],
+  ['Room for the machine', 'About 300 MB of memory while open', async () => { new WebAssembly.Memory({ initial: 4800 }); }],
+  [here.hostname, 'The page and the machine, 34 MB once', () => get(new URL('build.json', here), async r => r.ok && !!(await r.json()).state)],
+  ['api.github.com', 'Signing in', () => get('https://api.github.com/zen', async r => !/html/i.test(r.headers.get('content-type') || ''))],
+  ['api.individual.githubcopilot.com', 'Copilot, personal plans', () => get('https://api.individual.githubcopilot.com/models', copilot)],
+  ['api.business.githubcopilot.com', 'Copilot Business', () => get('https://api.business.githubcopilot.com/models', copilot)],
+  ['api.enterprise.githubcopilot.com', 'Copilot Enterprise', () => get('https://api.enterprise.githubcopilot.com/models', copilot)],
+  config.relay ? [new URL(config.relay).hostname, 'The sign-in relay', () => socket(config.relay)] : ['rapp-auth.kwildfeuer.workers.dev', 'The sign-in helper', () => fetch('https://rapp-auth.kwildfeuer.workers.dev/', { mode: 'no-cors', credentials: 'omit', signal: AbortSignal.timeout(12000) })],
+  ['raw.githubusercontent.com', 'The agent catalogue. It works without', () => get('https://raw.githubusercontent.com/kody-w/RAR/main/api.json', r => r.ok && !/html/i.test(r.headers.get('content-type') || ''))],
+];
+const NEEDED = c => !/plans|Business|Enterprise|works without/.test(c[1]);
+document.getElementById('check').onclick = async e => {
+  e.target.disabled = true; list.replaceChildren(); line.textContent = 'Checking…'; copy.hidden = true; const out = [];
+  await Promise.all(CHECKS.map(async c => {
+    const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('b'), small = document.createElement('small'); s.textContent = c[0]; small.textContent = c[1]; s.append(small); b.textContent = '…'; li.append(s, b); list.append(li);
+    let r; try { await c[2](); r = { c, ok: true }; b.textContent = 'Works'; b.className = 'ok'; } catch (err) { r = { c, ok: false, why: err.message }; b.textContent = 'Blocked'; b.className = 'no'; small.textContent += '. ' + err.message; }
+    out.push(r);
+  }));
+  const bad = out.filter(r => !r.ok), stop = bad.filter(r => NEEDED(r.c)), plans = out.filter(r => /plans|Business|Enterprise/.test(r.c[1]) && r.ok);
+  line.textContent = 'Finished. ' + (!bad.length ? 'Everything works on this network.' : stop.length || !plans.length ? 'It won’t work here until these are allowed: ' + (stop.length ? stop : bad).map(r => r.c[0]).join(', ') + '.' : 'It should work here. Blocked: ' + bad.map(r => r.c[0]).join(', ') + '. Only the Copilot address for your own plan is needed.');
+  copy.hidden = false; copy.textContent = 'Copy the result'; e.target.disabled = false; e.target.textContent = 'Check again';
+  copy.onclick = () => navigator.clipboard.writeText([line.textContent, new Date().toISOString(), navigator.userAgent, ...CHECKS.map(c => out.find(r => r.c === c)).map(r => `${r.ok ? 'works  ' : 'BLOCKED'} ${r.c[0]} (${r.c[1]})${r.why ? ' ' + r.why : ''}`)].join('\n')).then(() => { copy.textContent = 'Copied'; });
+};
+document.getElementById('check').disabled = false;
+</script>
+</body>
+</html>
