@@ -1,0 +1,13 @@
+v86/
+grail/
+cache/
+build/
+__pycache__/
+.DS_Store
+site/disk/
+site/fs.json
+site/build.json
+site/state.bin.zst
+site/libv86.*
+site/*.wasm
+site/*.bin
